@@ -1,12 +1,12 @@
 /*
  *----------------------------------------------------------------------
- *    micro T-Kernel 3.00.08.B2
+ *    micro T-Kernel 3.00.09.B0
  *
  *    Copyright (C) 2006-2026 by Ken Sakamura.
  *    This software is distributed under the T-License 2.2.
  *----------------------------------------------------------------------
  *
- *    Released by TRON Forum(http://www.tron.org) at 2026/03.
+ *    Released by TRON Forum(http://www.tron.org) at 2026/12.
  *
  *----------------------------------------------------------------------
  */
@@ -51,6 +51,11 @@
 #include "sysdepend/ek_ra8m1/machine.h"
 #define Csym(sym) sym
 #define ADD_PREFIX_MAIN_FUNC		(1)
+#endif
+
+#ifdef _RX_EK_RX74M_
+#include "sysdepend/ek_rx74m/machine.h"
+#define Csym(sym) _##sym
 #endif
 
 /* ===== C compiler dependencies definitions ============================= */
