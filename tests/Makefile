@@ -2,18 +2,33 @@
 #     make -C tests test
 # Needs arm-none-eabi-gcc and qemu-system-arm.
 
+# Variants: VARIANT=base (default), fpu (hardware float), rdv (rendezvous on)
+VARIANT ?= base
+
 ROOT    := ..
-BUILD   := build
+BUILD   := build/$(VARIANT)
 CC      := arm-none-eabi-gcc
 QEMU    := qemu-system-arm
 TIMEOUT := 60
 
+ifeq ($(VARIANT),fpu)
+ARCH    := -mcpu=cortex-m4 -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16
+else
 ARCH    := -mcpu=cortex-m4 -mthumb -mfloat-abi=soft
+endif
 COMMON  := $(ARCH) -ffreestanding -g3 -O0 -MMD -MP -D_IOTE_STM32L4_ \
            -I$(ROOT)/include -I$(ROOT)/config -I$(ROOT)/kernel/knlinc -Iapi -Iqemu
 CFLAGS  := $(COMMON) -std=gnu11
 # dispatch.S saves FPU registers, so the assembler must accept FPU instructions
-ASFLAGS := $(filter-out -mfloat-abi=%,$(COMMON)) -mfloat-abi=softfp -mfpu=fpv4-sp-d16 -x assembler-with-cpp
+ASFLAGS := $(filter-out -mfloat-abi=% -mfpu=%,$(COMMON)) -mfpu=fpv4-sp-d16 \
+           -mfloat-abi=$(if $(filter fpu,$(VARIANT)),hard,softfp) -x assembler-with-cpp
+
+# The rendezvous variant builds with a modified copy of config/config.h
+ifeq ($(VARIANT),rdv)
+CFLAGS  := -I$(BUILD)/config $(CFLAGS)
+ASFLAGS := -I$(BUILD)/config $(ASFLAGS)
+CONFIG  := $(BUILD)/config/config.h
+endif
 
 # Portable code, the Armv7-M core and the STM32L4 CPU layer
 DIRS := kernel/tkernel kernel/tstdlib kernel/sysinit kernel/inittask kernel/usermain \
@@ -28,6 +43,13 @@ OBJS := $(patsubst $(ROOT)/%,$(BUILD)/%.o,$(SRCS)) \
 ELF  := $(BUILD)/kernel_tests.elf
 
 all: $(ELF)
+
+$(OBJS): | $(CONFIG)
+
+$(BUILD)/config/config.h: $(ROOT)/config/config.h
+	@mkdir -p $(@D)
+	sed -e 's/^\(#define[[:space:]]*USE_LEGACY_API[[:space:]]*\)(0)/\1(1)/' \
+	    -e 's/^\(#define[[:space:]]*CNF_MAX_PORID[[:space:]]*\)(0)/\1(4)/' $< > $@
 
 $(ELF): $(OBJS) qemu/mps2.ld
 	$(CC) $(ARCH) -nostartfiles -T qemu/mps2.ld -o $@ $(OBJS)
@@ -44,14 +66,19 @@ $(BUILD)/tests/%.c.o: %.c
 	@mkdir -p $(@D)
 	$(CC) $(CFLAGS) -Wall -Wno-main -c $< -o $@
 
-test: $(ELF)
+test:
+	$(MAKE) run VARIANT=base
+	$(MAKE) run VARIANT=fpu
+	$(MAKE) run VARIANT=rdv
+
+run: $(ELF)
 	timeout $(TIMEOUT) $(QEMU) -M mps2-an386 -nographic -monitor none -serial stdio \
 		-semihosting-config enable=on,target=native -icount shift=5,sleep=off \
 		-kernel $(ELF) </dev/null
 
 clean:
-	rm -rf $(BUILD)
+	rm -rf build
 
 -include $(OBJS:.o=.d)
 
-.PHONY: all test clean
+.PHONY: all test run clean

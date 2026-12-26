@@ -34,10 +34,14 @@ void trace_is( const char *file, int line, const char *want );
 
 /* Create and start a task; the start code is passed through */
 ID   spawn( void (*fn)(INT, void*), PRI pri, INT stacd );
+/* The same, with extra task attributes */
+ID   spawn_atr( void (*fn)(INT, void*), PRI pri, INT stacd, ATR atr );
 /* Delete a helper task whether or not it has already exited */
 void reap( ID tskid );
 
 typedef struct { const char *name; void (*fn)(void); } TEST;
 extern const TEST task_tests[], sync_tests[], memory_tests[], time_tests[], system_tests[];
+extern const TEST blocking_tests[], queue_tests[], mutex_tests[], error_tests[];
+extern const TEST device_tests[], fpu_tests[], rendezvous_tests[], debug_tests[];
 
 #endif
