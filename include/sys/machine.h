@@ -31,11 +31,6 @@
 #define Csym(sym) sym
 #endif
 
-#ifdef _IOTE_RX231_
-#include "sysdepend/iote_rx231/machine.h"
-#define Csym(sym) _##sym
-#endif
-
 #ifdef _IOTE_RZA2M_
 #include "sysdepend/iote_rza2m/machine.h"
 #define Csym(sym) sym

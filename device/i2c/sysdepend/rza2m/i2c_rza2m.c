@@ -454,4 +454,4 @@ EXPORT ER dev_i2c_llinit( T_I2C_DCB *p_dcb)
 }
 
 #endif		/* DEV_IIC_ENABLE */
-#endif		/* CPU_RX231 */
+#endif		/* CPU_RZA2M */

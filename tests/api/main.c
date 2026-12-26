@@ -1,0 +1,79 @@
+#include "test.h"
+#include "board.h"
+
+static int	failures;	/* in the current test */
+static char	log_[64];
+static int	log_n;
+
+void test_fail( const char *file, int line, const char *expr, long got, long want )
+{
+	failures++;
+	tm_printf((UB*)"# %s:%d: %s: got %d, want %d\n", file, line, expr, (INT)got, (INT)want);
+}
+
+void trace( char c )
+{
+	UINT	imask;
+
+	DI(imask);
+	if ( log_n < (int)sizeof(log_) - 1 ) log_[log_n++] = c;
+	EI(imask);
+}
+
+void trace_reset( void )
+{
+	log_n = 0;
+}
+
+void trace_is( const char *file, int line, const char *want )
+{
+	int	i;
+
+	for ( i = 0; i < log_n && want[i] == log_[i]; i++ );
+	if ( i != log_n || want[i] != '\0' ) {
+		log_[log_n] = '\0';
+		failures++;
+		tm_printf((UB*)"# %s:%d: order: got \"%s\", want \"%s\"\n", file, line, log_, want);
+	}
+}
+
+ID spawn( void (*fn)(INT, void*), PRI pri, INT stacd )
+{
+	T_CTSK	c = { .tskatr = TA_HLNG | TA_RNG0, .task = (FP)fn, .itskpri = pri, .stksz = 1024 };
+	ID	id;
+
+	CREATED(id, tk_cre_tsk(&c));
+	EQ(tk_sta_tsk(id, stacd), E_OK);
+	return id;
+}
+
+void reap( ID tskid )
+{
+	tk_ter_tsk(tskid);	/* E_OBJ if already dormant */
+	EQ(tk_del_tsk(tskid), E_OK);
+}
+
+/* Overrides the weak usermain() of the kernel */
+EXPORT INT usermain( void )
+{
+	const TEST	*suites[] = { task_tests, sync_tests, memory_tests, time_tests, system_tests };
+	const TEST	*t;
+	int		i, total = 0, failed = 0;
+
+	tk_chg_pri(TSK_SELF, TEST_PRI);
+
+	for ( i = 0; i < (int)(sizeof(suites)/sizeof(suites[0])); i++ ) {
+		for ( t = suites[i]; t->name != NULL; t++ ) {
+			tm_printf((UB*)"# run %s\n", t->name);
+			failures = 0;
+			trace_reset();
+			t->fn();
+			total++;
+			if ( failures ) failed++;
+			tm_printf((UB*)"%s %d - %s\n", failures ? "not ok" : "ok", total, t->name);
+		}
+	}
+	tm_printf((UB*)"1..%d\n# %d passed, %d failed\n", total, total - failed, failed);
+	board_exit(failed ? 1 : 0);
+	return 0;
+}
