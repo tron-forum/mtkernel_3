@@ -1,0 +1,15 @@
+[package]
+name = "esp32c6-bringup"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+esp-backtrace = { version = "0.21.0", features = ["esp32c6", "panic-handler", "println"] }
+esp-bootloader-esp-idf = { version = "0.7.0", features = ["esp32c6"] }
+esp-hal = { version = "1.2", features = ["esp32c6", "unstable"] }
+esp-println = { version = "0.19.0", features = ["esp32c6"] }
+critical-section = "1"
+
+[profile.release]
+debug = true
+lto = true
