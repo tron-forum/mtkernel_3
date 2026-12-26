@@ -39,7 +39,12 @@ void trace_is( const char *file, int line, const char *want )
 
 ID spawn( void (*fn)(INT, void*), PRI pri, INT stacd )
 {
-	T_CTSK	c = { .tskatr = TA_HLNG | TA_RNG0, .task = (FP)fn, .itskpri = pri, .stksz = 1024 };
+	return spawn_atr(fn, pri, stacd, 0);
+}
+
+ID spawn_atr( void (*fn)(INT, void*), PRI pri, INT stacd, ATR atr )
+{
+	T_CTSK	c = { .tskatr = TA_HLNG | TA_RNG0 | atr, .task = (FP)fn, .itskpri = pri, .stksz = 1024 };
 	ID	id;
 
 	CREATED(id, tk_cre_tsk(&c));
@@ -56,7 +61,9 @@ void reap( ID tskid )
 /* Overrides the weak usermain() of the kernel */
 EXPORT INT usermain( void )
 {
-	const TEST	*suites[] = { task_tests, sync_tests, memory_tests, time_tests, system_tests };
+	const TEST	*suites[] = { task_tests, sync_tests, memory_tests, time_tests, system_tests,
+		blocking_tests, queue_tests, mutex_tests, error_tests, device_tests,
+		fpu_tests, rendezvous_tests, debug_tests };
 	const TEST	*t;
 	int		i, total = 0, failed = 0;
 
