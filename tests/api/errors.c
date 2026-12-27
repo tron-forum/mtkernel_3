@@ -100,8 +100,8 @@ static void object_limits( void )
 
 static void out_of_memory( void )
 {
-	T_CMPL	pl = { .mplatr = TA_RNG0, .mplsz = 200 * 1024 };
-	T_CMPF	pf = { .mpfatr = TA_RNG0, .mpfcnt = 1000, .blfsz = 200 };
+	T_CMPL	pl = { .mplatr = TA_RNG0, .mplsz = 0x10000000 };
+	T_CMPF	pf = { .mpfatr = TA_RNG0, .mpfcnt = 0x100000, .blfsz = 256 };
 
 	EQ(tk_cre_mpl(&pl), E_NOMEM);
 	EQ(tk_cre_mpf(&pf), E_NOMEM);
