@@ -54,11 +54,29 @@ jobs:
         if: steps.espflash.outputs.cache-hit != 'true'
         run: cargo install espflash --version "$ESPFLASH_VERSION" --locked
       - name: Install esp-emu
+        shell: bash
         run: |
-          curl -fsSL https://raw.githubusercontent.com/espressif/esp-emulator/main/install.sh \
-            | sh -s -- --version "$ESP_EMU_VERSION"
+          set -euo pipefail
+
+          installer="$RUNNER_TEMP/install-esp-emu.sh"
+          curl --fail --show-error --location \
+            --retry 6 --retry-all-errors --retry-delay 5 --retry-max-time 180 \
+            https://raw.githubusercontent.com/espressif/esp-emulator/main/install.sh \
+            --output "$installer"
+
+          sh "$installer" --version "$ESP_EMU_VERSION"
+
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - run: make -C tests/arch/esp32c6 smoke
+          export PATH="$HOME/.local/bin:$PATH"
+
+          if ! command -v esp-emu >/dev/null 2>&1; then
+            echo "::error::esp-emu installer completed but esp-emu is not on PATH"
+            exit 1
+          fi
+
+          esp-emu --version
+      - name: Run ESP32-C6 smoke test
+        run: make -C tests/arch/esp32c6 smoke
       - run: make -C tests/arch/esp32c6 test
 
   esp32c6-bringup:
