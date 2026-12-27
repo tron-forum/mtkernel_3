@@ -17,7 +17,7 @@ jobs:
     name: Formatting and lints
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install the toolchain in rust-toolchain.toml
         run: rustup toolchain install
       - run: cargo fmt --all -- --check
@@ -30,7 +30,7 @@ jobs:
     name: STM32L4 (Armv7-M, QEMU)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: rustup toolchain install
       - name: Install the Arm compiler and emulator
         run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi qemu-system-arm
@@ -41,7 +41,7 @@ jobs:
     name: ESP32-C6 (RISC-V, esp-emu)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: rustup toolchain install
       - name: Install the RISC-V compiler
         run: sudo apt-get update && sudo apt-get install -y gcc-riscv64-unknown-elf libudev-dev pkg-config
@@ -86,6 +86,6 @@ jobs:
       run:
         working-directory: esp32c6-bringup
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: rustup toolchain install
       - run: cargo build --release --locked
