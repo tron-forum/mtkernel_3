@@ -197,6 +197,7 @@ static void isr( UINT intno )
 {
 	int	k = W_SEM;
 
+	arch_irq_clear(intno);
 	isr_result[k] = tk_wai_sem(obj, 1, TICK_MS);
 	isr_result[W_SLP] = tk_slp_tsk(TICK_MS);
 	isr_result[W_DLY] = tk_dly_tsk(TICK_MS);
@@ -207,15 +208,14 @@ static void no_wait_in_handler( void )
 	T_DINT	d = { .intatr = TA_HLNG, .inthdr = (FP)isr };
 
 	setup(W_SEM);
-	EQ(tk_def_int(6, &d), E_OK);
-	EnableInt(6, 5);
-	*(_UW*)0xE000E200 = 1U << 6;
-	__asm__ volatile("dsb; isb");
+	EQ(tk_def_int(ARCH_IRQ_2, &d), E_OK);
+	EnableInt(ARCH_IRQ_2, 5);
+	arch_irq_trigger(ARCH_IRQ_2);
 	EQ(isr_result[W_SEM], E_CTX);
 	EQ(isr_result[W_SLP], E_CTX);
 	EQ(isr_result[W_DLY], E_CTX);
-	DisableInt(6);
-	tk_def_int(6, NULL);
+	DisableInt(ARCH_IRQ_2);
+	tk_def_int(ARCH_IRQ_2, NULL);
 	EQ(destroy(W_SEM), E_OK);
 }
 

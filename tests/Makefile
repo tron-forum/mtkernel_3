@@ -17,7 +17,7 @@ else
 ARCH    := -mcpu=cortex-m4 -mthumb -mfloat-abi=soft
 endif
 COMMON  := $(ARCH) -ffreestanding -g3 -O0 -MMD -MP -D_IOTE_STM32L4_ \
-           -I$(ROOT)/include -I$(ROOT)/config -I$(ROOT)/kernel/knlinc -I$(ROOT)/kernel/tkernel -Iapi -Iqemu
+           -I$(ROOT)/include -I$(ROOT)/config -I$(ROOT)/kernel/knlinc -I$(ROOT)/kernel/tkernel -Iapi -Icommon -Iarch/armv7m
 CFLAGS  := $(COMMON) -std=gnu11
 # dispatch.S saves FPU registers, so the assembler must accept FPU instructions
 ASFLAGS := $(filter-out -mfloat-abi=% -mfpu=%,$(COMMON)) -mfpu=fpv4-sp-d16 \
@@ -43,7 +43,7 @@ DIRS := kernel/tkernel kernel/tstdlib kernel/sysinit kernel/inittask kernel/user
 
 SRCS := $(foreach d,$(DIRS),$(wildcard $(ROOT)/$(d)/*.c $(ROOT)/$(d)/*.S))
 OBJS := $(patsubst $(ROOT)/%,$(BUILD)/%.o,$(SRCS)) \
-        $(patsubst %,$(BUILD)/tests/%.o,$(wildcard api/*.c qemu/*.c))
+        $(patsubst %,$(BUILD)/tests/%.o,$(wildcard api/*.c common/*.c arch/armv7m/*.c))
 
 ELF  := $(BUILD)/kernel_tests.elf
 
@@ -56,8 +56,8 @@ $(BUILD)/config/config.h: $(ROOT)/config/config.h
 	sed -e 's/^\(#define[[:space:]]*USE_LEGACY_API[[:space:]]*\)(0)/\1(1)/' \
 	    -e 's/^\(#define[[:space:]]*CNF_MAX_PORID[[:space:]]*\)(0)/\1(4)/' $< > $@
 
-$(ELF): $(OBJS) qemu/mps2.ld
-	$(CC) $(ARCH) -nostartfiles -T qemu/mps2.ld -o $@ $(OBJS)
+$(ELF): $(OBJS) arch/armv7m/mps2.ld
+	$(CC) $(ARCH) -nostartfiles -T arch/armv7m/mps2.ld -o $@ $(OBJS)
 
 $(BUILD)/%.c.o: $(ROOT)/%.c
 	@mkdir -p $(@D)
