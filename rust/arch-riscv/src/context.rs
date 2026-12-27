@@ -45,6 +45,9 @@ pub struct TCregs {
 }
 
 /// Build the start frame below `isstack` and return the new stack pointer.
+///
+/// # Safety
+/// `isstack` is the top of a stack with room for a frame.
 #[no_mangle]
 pub unsafe extern "C" fn knl_rv_setup_context(isstack: *mut u8, task: usize) -> *mut Frame {
     let top = isstack.sub(isstack as usize % 16);
@@ -63,12 +66,17 @@ pub unsafe extern "C" fn knl_rv_setup_context(isstack: *mut u8, task: usize) -> 
 }
 
 /// Set the arguments of a task that has not run yet.
+///
+/// # Safety
+/// `ssp` is a frame from `knl_rv_setup_context`.
 #[no_mangle]
 pub unsafe extern "C" fn knl_rv_setup_stacd(ssp: *mut Frame, stacd: i32, exinf: usize) {
     (*ssp).x[A0] = stacd as usize;
     (*ssp).x[A1] = exinf;
 }
 
+/// # Safety
+/// `tcb` is a task that is not running; the other pointers are valid or null.
 #[no_mangle]
 pub unsafe extern "C" fn knl_get_reg(
     tcb: *mut Tcb,
@@ -93,6 +101,8 @@ pub unsafe extern "C" fn knl_get_reg(
     }
 }
 
+/// # Safety
+/// As for `knl_get_reg`.
 #[no_mangle]
 pub unsafe extern "C" fn knl_set_reg(
     tcb: *mut Tcb,

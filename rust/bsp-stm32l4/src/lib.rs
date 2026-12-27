@@ -1,0 +1,17 @@
+//! STM32L4 board support. The C sources still provide the board and CPU code;
+//! this crate gathers the Rust crates into the library that the build links.
+
+#![no_std]
+
+use trs_arch_armv7m as _;
+use trs_drivers as _;
+use trs_kernel as _;
+use trs_monitor as _;
+use trs_syslib as _;
+
+#[panic_handler]
+fn panic(_: &core::panic::PanicInfo) -> ! {
+    loop {
+        core::hint::spin_loop();
+    }
+}

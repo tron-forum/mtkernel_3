@@ -1,0 +1,6 @@
+[package]
+name = "trs-syslib"
+description = "The system library (libtk)"
+version.workspace = true
+edition.workspace = true
+

@@ -1,0 +1,15 @@
+[package]
+name = "trs-bsp-esp32c6"
+description = "ESP32-C6 board support, and the library its build links"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+trs-arch-riscv = { path = "../arch-riscv" }
+trs-drivers = { path = "../drivers" }
+trs-kernel = { path = "../kernel" }
+trs-monitor = { path = "../monitor" }
+trs-syslib = { path = "../syslib" }

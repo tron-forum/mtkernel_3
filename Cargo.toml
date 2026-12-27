@@ -1,0 +1,18 @@
+# The Rust side of the kernel. Each bsp-* crate is the one static library that
+# the C build of its board links; the other crates are its dependencies.
+[workspace]
+resolver = "2"
+members = ["rust/*"]
+exclude = ["esp32c6-bringup"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+debug = true
+
+[profile.dev]
+panic = "abort"

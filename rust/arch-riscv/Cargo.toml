@@ -1,0 +1,7 @@
+[package]
+name = "trs-arch-riscv"
+description = "CPU layer for 32-bit RISC-V"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]

@@ -1,0 +1,6 @@
+[package]
+name = "trs-kernel"
+description = "The portable kernel"
+version.workspace = true
+edition.workspace = true
+

@@ -1,0 +1,6 @@
+[package]
+name = "trs-monitor"
+description = "The debug monitor (libtm)"
+version.workspace = true
+edition.workspace = true
+

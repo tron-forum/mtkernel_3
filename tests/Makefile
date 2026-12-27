@@ -11,9 +11,13 @@ CC      := arm-none-eabi-gcc
 QEMU    := qemu-system-arm
 TIMEOUT := 60
 
+CARGO   := cargo
+
 ifeq ($(VARIANT),fpu)
+RUSTTARGET := thumbv7em-none-eabihf
 ARCH    := -mcpu=cortex-m4 -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16
 else
+RUSTTARGET := thumbv7em-none-eabi
 ARCH    := -mcpu=cortex-m4 -mthumb -mfloat-abi=soft
 endif
 COMMON  := $(ARCH) -ffreestanding -g3 -O0 -MMD -MP -D_IOTE_STM32L4_ \
@@ -45,6 +49,8 @@ SRCS := $(foreach d,$(DIRS),$(wildcard $(ROOT)/$(d)/*.c $(ROOT)/$(d)/*.S))
 OBJS := $(patsubst $(ROOT)/%,$(BUILD)/%.o,$(SRCS)) \
         $(patsubst %,$(BUILD)/tests/%.o,$(wildcard api/*.c common/*.c arch/armv7m/*.c))
 
+RUSTLIB := $(ROOT)/target/$(RUSTTARGET)/release/libtrs_bsp_stm32l4.a
+
 ELF  := $(BUILD)/kernel_tests.elf
 
 all: $(ELF)
@@ -56,8 +62,14 @@ $(BUILD)/config/config.h: $(ROOT)/config/config.h
 	sed -e 's/^\(#define[[:space:]]*USE_LEGACY_API[[:space:]]*\)(0)/\1(1)/' \
 	    -e 's/^\(#define[[:space:]]*CNF_MAX_PORID[[:space:]]*\)(0)/\1(4)/' $< > $@
 
-$(ELF): $(OBJS) arch/armv7m/mps2.ld
-	$(CC) $(ARCH) -nostartfiles -T arch/armv7m/mps2.ld -o $@ $(OBJS)
+# Cargo tracks its own dependencies, so always ask it
+$(RUSTLIB): FORCE
+	$(CARGO) build --release -p trs-bsp-stm32l4 --target $(RUSTTARGET)
+
+FORCE:
+
+$(ELF): $(OBJS) $(RUSTLIB) arch/armv7m/mps2.ld
+	$(CC) $(ARCH) -nostartfiles -T arch/armv7m/mps2.ld -o $@ $(OBJS) $(RUSTLIB)
 
 $(BUILD)/%.c.o: $(ROOT)/%.c
 	@mkdir -p $(@D)

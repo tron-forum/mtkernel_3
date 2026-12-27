@@ -13,7 +13,8 @@ Behavior tests for the C kernel, to be run unchanged against the Rust port.
 | `rdv` | rendezvous turned on in a generated copy of `config.h` | rendezvous tests |
 
 Needs `arm-none-eabi-gcc` and `qemu-system-arm`
-(Debian/Ubuntu: `apt install gcc-arm-none-eabi qemu-system-arm`).
+(Debian/Ubuntu: `apt install gcc-arm-none-eabi qemu-system-arm`), and Rust with
+the targets in `rust-toolchain.toml` (see `rust/README.md`).
 Output is TAP-like. The exit status is non-zero if a test fails or the CPU faults.
 
 ## How it runs
@@ -52,7 +53,7 @@ Line coverage says that code ran, not that every branch or result was checked.
 ## ESP32-C6
 
 The same tests run on the RISC-V port: the C kernel plus the CPU layer in
-`rust/trs-port-riscv`.
+`rust/arch-riscv` and `rust/bsp-esp32c6`.
 
     make -C tests/arch/esp32c6 test    # variants base and rdv, in the emulator
     make -C tests/arch/esp32c6 smoke   # board support alone

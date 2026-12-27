@@ -1,0 +1,15 @@
+[package]
+name = "trs-bsp-stm32l4"
+description = "STM32L4 board support, and the library its build links"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+trs-arch-armv7m = { path = "../arch-armv7m" }
+trs-drivers = { path = "../drivers" }
+trs-kernel = { path = "../kernel" }
+trs-monitor = { path = "../monitor" }
+trs-syslib = { path = "../syslib" }

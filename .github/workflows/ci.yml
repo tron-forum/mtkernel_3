@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  ESP_EMU_VERSION: "1.5.0"
+  ESPFLASH_VERSION: "4.7.0"
+
+jobs:
+  lint:
+    name: Formatting and lints
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the toolchain in rust-toolchain.toml
+        run: rustup toolchain install
+      - run: cargo fmt --all -- --check
+      # Each board package pulls in every crate its build uses
+      - run: cargo clippy --release -p trs-bsp-stm32l4 --target thumbv7em-none-eabi -- -D warnings
+      - run: cargo clippy --release -p trs-bsp-stm32l4 --target thumbv7em-none-eabihf -- -D warnings
+      - run: cargo clippy --release -p trs-bsp-esp32c6 --target riscv32imac-unknown-none-elf -- -D warnings
+
+  stm32l4:
+    name: STM32L4 (Armv7-M, QEMU)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install
+      - name: Install the Arm compiler and emulator
+        run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi qemu-system-arm
+      - name: Run all variants and check core kernel coverage
+        run: make -C tests coverage
+
+  esp32c6:
+    name: ESP32-C6 (RISC-V, esp-emu)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install
+      - name: Install the RISC-V compiler
+        run: sudo apt-get update && sudo apt-get install -y gcc-riscv64-unknown-elf libudev-dev pkg-config
+      - uses: actions/cache@v4
+        id: espflash
+        with:
+          path: ~/.cargo/bin/espflash
+          key: espflash-${{ runner.os }}-${{ env.ESPFLASH_VERSION }}
+      - name: Install espflash
+        if: steps.espflash.outputs.cache-hit != 'true'
+        run: cargo install espflash --version "$ESPFLASH_VERSION" --locked
+      - name: Install esp-emu
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/espressif/esp-emulator/main/install.sh \
+            | sh -s -- --version "$ESP_EMU_VERSION"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: make -C tests/arch/esp32c6 smoke
+      - run: make -C tests/arch/esp32c6 test
+
+  esp32c6-bringup:
+    name: ESP32-C6 bring-up crate
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: esp32c6-bringup
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install
+      - run: cargo build --release --locked

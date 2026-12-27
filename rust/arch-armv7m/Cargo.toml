@@ -1,0 +1,6 @@
+[package]
+name = "trs-arch-armv7m"
+description = "CPU layer for Armv7-M"
+version.workspace = true
+edition.workspace = true
+
