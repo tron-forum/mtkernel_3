@@ -6,9 +6,7 @@
 EXE_FILE := mtkernel_3
 
 # Specify only one target name
-TARGET := _IOTE_M367_
-#TARGET := _IOTE_STM32L4_
-#TARGET := _IOTE_RZA2M_
+TARGET := _IOTE_RZA2M_
 
 RM := rm -rf
 
@@ -25,12 +23,6 @@ include mtkernel_3/kernel/inittask/subdir.mk
 
 include mtkernel_3/device/subdir.mk
 
-ifeq ($(TARGET), _IOTE_M367_)
-include iote_m367.mk
-endif
-ifeq ($(TARGET), _IOTE_STM32L4_)
-include iote_stm32l4.mk
-endif
 ifeq ($(TARGET), _IOTE_RZA2M_)
 include iote_rza2m.mk
 endif
