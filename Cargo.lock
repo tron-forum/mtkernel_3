@@ -5,10 +5,16 @@ version = 4
 [[package]]
 name = "trs-arch-armv7m"
 version = "0.1.0"
+dependencies = [
+ "trs-types",
+]
 
 [[package]]
 name = "trs-arch-riscv"
 version = "0.1.0"
+dependencies = [
+ "trs-types",
+]
 
 [[package]]
 name = "trs-bsp-esp32c6"
@@ -19,6 +25,7 @@ dependencies = [
  "trs-kernel",
  "trs-monitor",
  "trs-syslib",
+ "trs-types",
 ]
 
 [[package]]
@@ -30,6 +37,7 @@ dependencies = [
  "trs-kernel",
  "trs-monitor",
  "trs-syslib",
+ "trs-types",
 ]
 
 [[package]]
@@ -46,4 +54,8 @@ version = "0.1.0"
 
 [[package]]
 name = "trs-syslib"
+version = "0.1.0"
+
+[[package]]
+name = "trs-types"
 version = "0.1.0"

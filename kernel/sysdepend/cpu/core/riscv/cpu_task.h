@@ -10,9 +10,6 @@
 /* A dormant task's stack holds one register frame */
 #define DORMANT_STACK_SIZE	( sizeof(VW) * 32 )
 
-/* The Rust code finds the saved stack pointer at this offset */
-_Static_assert(__builtin_offsetof(TCB, tskctxb) == 24, "TCB layout: update context.rs");
-
 IMPORT void *knl_rv_setup_context( void *isstack, FP task );
 IMPORT void knl_rv_setup_stacd( void *ssp, INT stacd, void *exinf );
 

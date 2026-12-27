@@ -48,7 +48,8 @@ DIRS := kernel/tkernel kernel/tstdlib kernel/sysinit kernel/inittask kernel/user
 SRCS := $(foreach d,$(DIRS),$(wildcard $(ROOT)/$(d)/*.c))
 OBJS := $(patsubst $(ROOT)/%.c,$(OUT)/%.o,$(SRCS)) \
         $(patsubst $(TESTS)/%.c,$(OUT)/tests/%.o,$(wildcard $(TESTS)/api/*.c $(TESTS)/common/*.c)) \
-        $(OUT)/tests/port.o $(OUT)/tests/board.o $(OUT)/tests/start.o
+        $(OUT)/tests/port.o $(OUT)/tests/board.o $(OUT)/tests/start.o \
+        $(OUT)/abi/abi_table.o
 
 RUSTTARGET := riscv32imac-unknown-none-elf
 RUSTLIB := $(ROOT)/target/$(RUSTTARGET)/release/libtrs_bsp_esp32c6.a
@@ -64,9 +65,22 @@ $(OUT)/config/config.h: $(ROOT)/config/config.h
 	sed -e 's/^\(#define[[:space:]]*USE_LEGACY_API[[:space:]]*\)(0)/\1(1)/' \
 	    -e 's/^\(#define[[:space:]]*CNF_MAX_PORID[[:space:]]*\)(0)/\1(4)/' $< > $@
 
+# Tables that compare C with rust/types; rewritten only when they change
+$(OUT)/abi/abi_table.c $(OUT)/abi/abi_table.rs &: FORCE | $(CONFIG)
+	python3 $(TESTS)/abi/abi.py $(OUT)/abi
+
+$(OUT)/abi/abi_table.o: $(OUT)/abi/abi_table.c
+	$(CC) $(KFLAGS) -c $< -o $@
+
+# The rendezvous variant's copy of config.h must reach Rust too
+export TRS_ABI_RS := $(abspath $(OUT)/abi/abi_table.rs)
+ifeq ($(VARIANT),rdv)
+export TRS_CONFIG_H := $(abspath $(OUT)/config/config.h)
+endif
+
 # Cargo tracks its own dependencies, so always ask it
-$(RUSTLIB): FORCE
-	$(CARGO) build --release -p trs-bsp-esp32c6 --target $(RUSTTARGET)
+$(RUSTLIB): $(OUT)/abi/abi_table.rs FORCE
+	$(CARGO) build --release -p trs-bsp-esp32c6 --features abi-check --target $(RUSTTARGET)
 
 FORCE:
 

@@ -1,0 +1,10 @@
+[package]
+name = "trs-types"
+description = "Types, error codes, constants and configuration shared with C"
+version.workspace = true
+edition.workspace = true
+
+[features]
+# The test builds' comparison of C and Rust layouts (tests/abi/abi.py). It is
+# compiled here, where the configuration's cfg flags apply.
+abi-check = []

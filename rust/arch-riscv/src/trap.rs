@@ -69,7 +69,7 @@ unsafe fn dispatch<C: Chip>(frame: *mut Frame) -> *mut Frame {
     addr_of_mut!(knl_dispatch_disabled).write_volatile(DDS_DISABLE_IMPLICIT);
     let current = addr_of!(knl_ctxtsk).read_volatile();
     if !current.is_null() {
-        (*current).ssp = frame.cast();
+        (*current).tskctxb.ssp = frame.cast();
         addr_of_mut!(knl_ctxtsk).write_volatile(null_mut());
     }
     let next = loop {
@@ -89,7 +89,7 @@ unsafe fn dispatch<C: Chip>(frame: *mut Frame) -> *mut Frame {
     C::set_threshold(C::BASE_THRESHOLD);
     addr_of_mut!(knl_ctxtsk).write_volatile(next);
     addr_of_mut!(knl_dispatch_disabled).write_volatile(DDS_ENABLE);
-    (*next).ssp.cast()
+    (*next).tskctxb.ssp.cast()
 }
 
 #[doc(hidden)]

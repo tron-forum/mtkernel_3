@@ -7,7 +7,12 @@ edition.workspace = true
 [lib]
 crate-type = ["staticlib"]
 
+[features]
+# The test builds' comparison of C and Rust layouts (tests/abi/abi.py)
+abi-check = ["trs-types/abi-check"]
+
 [dependencies]
+trs-types = { path = "../types" }
 trs-arch-riscv = { path = "../arch-riscv" }
 trs-drivers = { path = "../drivers" }
 trs-kernel = { path = "../kernel" }

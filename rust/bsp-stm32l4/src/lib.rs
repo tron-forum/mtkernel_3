@@ -9,6 +9,8 @@ use trs_kernel as _;
 use trs_monitor as _;
 use trs_syslib as _;
 
+use trs_types as _;
+
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo) -> ! {
     loop {

@@ -46,6 +46,6 @@ extern const TEST blocking_tests[], queue_tests[], mutex_tests[], error_tests[];
 extern const TEST device_tests[], fpu_tests[], rendezvous_tests[], debug_tests[];
 extern const TEST stale_tests[], waitq_tests[], create_tests[];
 extern const TEST tasks2_tests[], white_tests[];
-extern const TEST devio_tests[], rdv2_tests[], rust_tests[];
+extern const TEST devio_tests[], rdv2_tests[], rust_tests[], abi_tests[];
 
 #endif
