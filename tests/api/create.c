@@ -2,7 +2,7 @@
 #include "core.h"
 
 static void nop_task( INT s, void *e )	{ tk_ext_tsk(); }
-static UW	ubuf[64] __attribute__((aligned(8)));
+static UW	ubuf[256] __attribute__((aligned(16)));
 
 static void user_buffers( void )
 {

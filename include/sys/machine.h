@@ -31,6 +31,10 @@
 #define Csym(sym) sym
 #endif
 
+#ifdef _IOTE_ESP32C6_
+#include "sysdepend/iote_esp32c6/machine.h"
+#define Csym(sym) sym
+#endif
 #ifdef _IOTE_RZA2M_
 #include "sysdepend/iote_rza2m/machine.h"
 #define Csym(sym) sym
