@@ -51,19 +51,24 @@ Line coverage says that code ran, not that every branch or result was checked.
 
 ## ESP32-C6
 
-**The tests do not run on the ESP32-C6 yet:** the kernel has no RISC-V port.
-The board support can be checked on its own:
+The same tests run on the RISC-V port: the C kernel plus the CPU layer in
+`rust/trs-port-riscv`.
 
-    make -C tests/arch/esp32c6 smoke   # in Espressif's emulator
-    make -C tests/arch/esp32c6 flash   # on a board
+    make -C tests/arch/esp32c6 test    # variants base and rdv, in the emulator
+    make -C tests/arch/esp32c6 smoke   # board support alone
+    make -C tests/arch/esp32c6 flash-tests   # base tests on a board
 
-A RISC-V port still has to provide, for the harness:
+Needs `riscv64-unknown-elf-gcc`, Rust with the
+`riscv32imac-unknown-none-elf` target, `espflash` and Espressif's `esp-emu`.
+There is no `fpu` variant, as the chip has no floating-point unit, and no
+coverage report. The port has been run in the emulator only, not on a board.
 
-- kernel headers and CPU code, then an ESP32-C6 build in the main `Makefile`
-  that includes `common/glue.c`;
-- `tk_def_int()` and `EnableInt()` using the interrupt numbers in
-  `arch/esp32c6/arch.h`, and `board_trap()` to dispatch them;
-- an empty `fpu_tests` list, as the chip has no floating-point unit.
+Limits of the port so far:
+
+- Interrupt handlers run on the current task's stack, so the minimum stack is
+  512 bytes.
+- At most 26 device interrupts can be enabled at once.
+- The idle loop does not sleep the core.
 
 ## What this does not cover
 

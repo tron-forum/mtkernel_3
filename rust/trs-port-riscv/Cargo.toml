@@ -1,0 +1,22 @@
+[package]
+name = "trs-port-riscv"
+version = "0.1.0"
+edition = "2021"
+description = "RISC-V CPU layer for the kernel, linked into the C sources"
+
+[lib]
+crate-type = ["staticlib"]
+
+[features]
+default = ["esp32c6"]
+esp32c6 = []
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+debug = true
+
+[profile.dev]
+panic = "abort"
+
+[workspace]

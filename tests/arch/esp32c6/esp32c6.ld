@@ -44,5 +44,9 @@ SECTIONS
 		__stack_top = .;
 	} > RAM
 
+	/* The rest of RAM, for the kernel's allocator */
+	__heap_start = __stack_top;
+	__heap_end = ORIGIN(RAM) + LENGTH(RAM);
+
 	/DISCARD/ : { *(.eh_frame) }
 }
