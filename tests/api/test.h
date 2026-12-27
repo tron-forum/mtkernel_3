@@ -10,6 +10,7 @@
 
 #include <tk/tkernel.h>
 #include <tm/tmonitor.h>
+#include "arch.h"
 
 #define TEST_PRI	10
 #define HIGH_PRI	5

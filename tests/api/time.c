@@ -85,11 +85,12 @@ static void alarm( void )
 	EQ(tk_del_alm(id), E_OK);
 }
 
-#define TEST_IRQ	5
+#define TEST_IRQ	ARCH_IRQ_1
 static volatile ER	in_handler_wait;
 
 static void irq_handler( UINT intno )
 {
+	arch_irq_clear(intno);
 	count++;
 	in_handler_wait = tk_slp_tsk(TMO_FEVR);	/* waiting is illegal here */
 	tk_wup_tsk(target);
@@ -113,8 +114,7 @@ static void interrupt( void )
 	EnableInt(TEST_IRQ, 5);
 	a = spawn(irq_waiter, HIGH_PRI, 0);
 	target = a;
-	*(_UW*)0xE000E200 = 1U << TEST_IRQ;	/* NVIC set-pending */
-	__asm__ volatile("dsb; isb");
+	arch_irq_trigger(TEST_IRQ);
 	EQ(count, 1);
 	EQ(in_handler_wait, E_CTX);
 	TRACE_IS("it");				/* dispatch waits for handler to end */

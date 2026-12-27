@@ -189,19 +189,23 @@ static void alarm_restart( void )
 }
 
 static volatile int	asm_hits;
-static void asm_hdr( void )		{ asm_hits++; tk_ret_int(); }
+static void asm_hdr( void )
+{
+	arch_irq_clear(ARCH_IRQ_3);
+	asm_hits++;
+	tk_ret_int();
+}
 
 static void assembly_level_handler( void )
 {
 	T_DINT	d = { .intatr = TA_ASM, .inthdr = (FP)asm_hdr };
 
-	EQ(tk_def_int(7, &d), E_OK);
-	EnableInt(7, 5);
-	*(_UW*)0xE000E200 = 1U << 7;
-	__asm__ volatile("dsb; isb");
+	EQ(tk_def_int(ARCH_IRQ_3, &d), E_OK);
+	EnableInt(ARCH_IRQ_3, 5);
+	arch_irq_trigger(ARCH_IRQ_3);
 	EQ(asm_hits, 1);
-	DisableInt(7);
-	EQ(tk_def_int(7, NULL), E_OK);
+	DisableInt(ARCH_IRQ_3);
+	EQ(tk_def_int(ARCH_IRQ_3, NULL), E_OK);
 }
 
 static volatile UW	got_r0;

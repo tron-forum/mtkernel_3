@@ -20,7 +20,8 @@ Output is TAP-like. The exit status is non-zero if a test fails or the CPU fault
 
 The kernel is built as the STM32L4 target and run on QEMU's `mps2-an386`
 (Cortex-M4). The portable kernel and the Armv7-M code are unchanged. Only the
-STM32L4 board files are replaced, by `qemu/board.c` and `qemu/mps2.ld`.
+STM32L4 board files are replaced, by `arch/armv7m/board.c` and
+`arch/armv7m/mps2.ld`.
 
 ## Coverage of the core kernel
 
@@ -38,6 +39,31 @@ lines need more than that:
   by design. The other two runs end through the kernel's shutdown path.
 
 Line coverage says that code ran, not that every branch or result was checked.
+
+## Layout
+
+| Directory | Contents |
+|---|---|
+| `api/` | The tests. They use `arch.h` for anything that depends on the processor |
+| `common/` | What the kernel needs from any board |
+| `arch/armv7m/` | Cortex-M4 board, linker script and FPU tests |
+| `arch/esp32c6/` | ESP32-C6 board, startup, linker script and a smoke test |
+
+## ESP32-C6
+
+**The tests do not run on the ESP32-C6 yet:** the kernel has no RISC-V port.
+The board support can be checked on its own:
+
+    make -C tests/arch/esp32c6 smoke   # in Espressif's emulator
+    make -C tests/arch/esp32c6 flash   # on a board
+
+A RISC-V port still has to provide, for the harness:
+
+- kernel headers and CPU code, then an ESP32-C6 build in the main `Makefile`
+  that includes `common/glue.c`;
+- `tk_def_int()` and `EnableInt()` using the interrupt numbers in
+  `arch/esp32c6/arch.h`, and `board_trap()` to dispatch them;
+- an empty `fpu_tests` list, as the chip has no floating-point unit.
 
 ## What this does not cover
 
