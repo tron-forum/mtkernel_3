@@ -4,3 +4,10 @@ description = "The portable kernel"
 version.workspace = true
 edition.workspace = true
 
+
+[features]
+# C entry points that only the test builds use
+test-exports = []
+
+[dependencies]
+trs-types = { path = "../types" }

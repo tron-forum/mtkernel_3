@@ -47,6 +47,9 @@ version = "0.1.0"
 [[package]]
 name = "trs-kernel"
 version = "0.1.0"
+dependencies = [
+ "trs-types",
+]
 
 [[package]]
 name = "trs-monitor"

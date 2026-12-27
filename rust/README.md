@@ -6,7 +6,7 @@ repository root.
 | Crate | Holds | State |
 |---|---|---|
 | `types` | Types, error codes, constants, structures and configuration | Ported; checked against the C headers |
-| `kernel` | The portable kernel (`kernel/tkernel/`) | A placeholder function only |
+| `kernel` | The portable kernel (`kernel/`) | `tstdlib` ported; queues for Rust code (C still uses `sys/queue.h`); the rest is C |
 | `arch-armv7m` | CPU layer for Armv7-M | Empty; still C and assembly |
 | `arch-riscv` | CPU layer for RISC-V | Context switch and traps |
 | `bsp-stm32l4` | STM32L4 board | Empty; still C |

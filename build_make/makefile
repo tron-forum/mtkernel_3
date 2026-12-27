@@ -19,7 +19,6 @@ INCPATH = -I"../include" -I"../config" -I"../kernel/knlinc"
 include mtkernel_3/lib/libtm/subdir.mk
 include mtkernel_3/lib/libtk/subdir.mk
 include mtkernel_3/kernel/usermain/subdir.mk
-include mtkernel_3/kernel/tstdlib/subdir.mk
 include mtkernel_3/kernel/tkernel/subdir.mk
 include mtkernel_3/kernel/sysinit/subdir.mk
 include mtkernel_3/kernel/inittask/subdir.mk

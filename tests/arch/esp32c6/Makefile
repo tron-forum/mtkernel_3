@@ -42,7 +42,7 @@ KFLAGS := -I$(OUT)/config $(KFLAGS)
 CONFIG := $(OUT)/config/config.h
 endif
 
-DIRS := kernel/tkernel kernel/tstdlib kernel/sysinit kernel/inittask kernel/usermain \
+DIRS := kernel/tkernel kernel/sysinit kernel/inittask kernel/usermain \
         lib/libtm lib/libtk kernel/sysdepend/cpu/core/riscv
 
 SRCS := $(foreach d,$(DIRS),$(wildcard $(ROOT)/$(d)/*.c))

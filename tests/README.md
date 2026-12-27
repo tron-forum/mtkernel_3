@@ -1,6 +1,7 @@
 # Kernel API tests
 
-Behavior tests for the C kernel, to be run unchanged against the Rust port.
+Behavior tests for the kernel, written against the C version and run unchanged
+as modules are ported to Rust.
 
     make -C tests test                 # all three variants
     make -C tests run VARIANT=base     # or one of: base, fpu, rdv
