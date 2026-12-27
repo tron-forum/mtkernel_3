@@ -2,7 +2,7 @@
 
 use core::ffi::c_void;
 
-use crate::kernel::Tcb;
+use trs_types::{TCB, T_CREGS, T_EIT, T_REGS};
 
 /// One frame, as `trap_entry` saves it. Slot `n` holds register `x<n>`,
 /// except slot 0 (mepc) and slot 2 (mstatus; sp is the frame's address).
@@ -25,24 +25,6 @@ const REG_ORDER: [usize; 27] = [
     10, 11, 12, 13, 14, 15, 16, 17, 8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 5, 6, 7, 28, 29,
     30, 31,
 ];
-
-#[repr(C)]
-pub struct TRegs {
-    r: [usize; 27],
-    ra: usize,
-}
-
-#[repr(C)]
-pub struct TEit {
-    pc: usize,
-    mstatus: usize,
-    taskmode: usize,
-}
-
-#[repr(C)]
-pub struct TCregs {
-    ssp: *mut c_void,
-}
 
 /// Build the start frame below `isstack` and return the new stack pointer.
 ///
@@ -79,25 +61,25 @@ pub unsafe extern "C" fn knl_rv_setup_stacd(ssp: *mut Frame, stacd: i32, exinf: 
 /// `tcb` is a task that is not running; the other pointers are valid or null.
 #[no_mangle]
 pub unsafe extern "C" fn knl_get_reg(
-    tcb: *mut Tcb,
-    regs: *mut TRegs,
-    eit: *mut TEit,
-    cregs: *mut TCregs,
+    tcb: *mut TCB,
+    regs: *mut T_REGS,
+    eit: *mut T_EIT,
+    cregs: *mut T_CREGS,
 ) {
-    let frame = &*(*tcb).ssp.cast::<Frame>();
+    let frame = &*(*tcb).tskctxb.ssp.cast::<Frame>();
     if let Some(regs) = regs.as_mut() {
         for (out, &n) in regs.r.iter_mut().zip(REG_ORDER.iter()) {
-            *out = frame.x[n];
+            *out = frame.x[n] as i32;
         }
-        regs.ra = frame.x[RA];
+        regs.ra = frame.x[RA] as *mut c_void;
     }
     if let Some(eit) = eit.as_mut() {
-        eit.pc = frame.x[MEPC];
-        eit.mstatus = frame.x[MSTATUS];
+        eit.pc = frame.x[MEPC] as *mut c_void;
+        eit.mstatus = frame.x[MSTATUS] as u32;
         eit.taskmode = 0;
     }
     if let Some(cregs) = cregs.as_mut() {
-        cregs.ssp = (*tcb).ssp;
+        cregs.ssp = (*tcb).tskctxb.ssp;
     }
 }
 
@@ -105,25 +87,25 @@ pub unsafe extern "C" fn knl_get_reg(
 /// As for `knl_get_reg`.
 #[no_mangle]
 pub unsafe extern "C" fn knl_set_reg(
-    tcb: *mut Tcb,
-    regs: *const TRegs,
-    eit: *const TEit,
-    cregs: *const TCregs,
+    tcb: *mut TCB,
+    regs: *const T_REGS,
+    eit: *const T_EIT,
+    cregs: *const T_CREGS,
 ) {
     let ssp = match cregs.as_ref() {
         Some(c) => c.ssp,
-        None => (*tcb).ssp,
+        None => (*tcb).tskctxb.ssp,
     };
     let frame = &mut *ssp.cast::<Frame>();
     if let Some(regs) = regs.as_ref() {
         for (&value, &n) in regs.r.iter().zip(REG_ORDER.iter()) {
-            frame.x[n] = value;
+            frame.x[n] = value as usize;
         }
-        frame.x[RA] = regs.ra;
+        frame.x[RA] = regs.ra as usize;
     }
     // mstatus is left alone: changing it could turn a task's interrupts off
     if let Some(eit) = eit.as_ref() {
-        frame.x[MEPC] = eit.pc;
+        frame.x[MEPC] = eit.pc as usize;
     }
-    (*tcb).ssp = ssp;
+    (*tcb).tskctxb.ssp = ssp;
 }

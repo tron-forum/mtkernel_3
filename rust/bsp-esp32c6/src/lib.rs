@@ -11,6 +11,8 @@ use trs_syslib as _;
 
 trs_arch_riscv::port!(chip::Esp32c6);
 
+use trs_types as _;
+
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo) -> ! {
     trs_arch_riscv::csr::disable_interrupts();

@@ -5,6 +5,7 @@ repository root.
 
 | Crate | Holds | State |
 |---|---|---|
+| `types` | Types, error codes, constants, structures and configuration | Ported; checked against the C headers |
 | `kernel` | The portable kernel (`kernel/tkernel/`) | A placeholder function only |
 | `arch-armv7m` | CPU layer for Armv7-M | Empty; still C and assembly |
 | `arch-riscv` | CPU layer for RISC-V | Context switch and traps |
@@ -13,6 +14,22 @@ repository root.
 | `drivers` | Device drivers | Empty |
 | `syslib` | System library (`lib/libtk/`) | Empty |
 | `monitor` | Debug monitor (`lib/libtm/`) | Empty |
+
+## Types and configuration
+
+`types` mirrors the public C headers and the kernel structures that C, Rust and
+assembly share, under their C names. The C headers are still used by the C code,
+so a change to one must be made in both.
+
+`config/config.h` and `config_func.h` stay the only place to set options: the
+crate's build script reads them. Numbers become constants in `config`, and
+`USE_*` and `CHK_*` switches also become `cfg` flags (`use_mutex`). Those flags
+exist only inside `types`; a crate that needs them must read them the same way.
+
+The test builds check the two sides against each other. `tests/abi/abi.py`
+generates a table of every size, alignment, offset and value in C and in Rust,
+and the test "C and Rust agree" compares them in the running kernel. It also
+fails the build if a public header gains a type or constant that Rust lacks.
 
 ## How it links
 

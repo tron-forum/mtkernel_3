@@ -82,7 +82,7 @@ EXPORT INT usermain( void )
 {
 	const TEST	*suites[] = { task_tests, sync_tests, memory_tests, time_tests, system_tests,
 		blocking_tests, queue_tests, mutex_tests, error_tests, device_tests,
-		rust_tests, fpu_tests, rendezvous_tests, debug_tests,
+		rust_tests, abi_tests, fpu_tests, rendezvous_tests, debug_tests,
 		stale_tests, waitq_tests, create_tests,
 		tasks2_tests, white_tests,
 		rdv2_tests, devio_tests };

@@ -46,6 +46,7 @@ Line coverage says that code ran, not that every branch or result was checked.
 | Directory | Contents |
 |---|---|
 | `api/` | The tests. They use `arch.h` for anything that depends on the processor |
+| `abi/` | Generator of the tables that compare C and Rust layouts (needs `python3`) |
 | `common/` | What the kernel needs from any board |
 | `arch/armv7m/` | Cortex-M4 board, linker script and FPU tests |
 | `arch/esp32c6/` | ESP32-C6 board, startup, linker script and a smoke test |
