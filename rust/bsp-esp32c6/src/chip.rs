@@ -6,9 +6,10 @@
 
 use core::ptr::{addr_of, addr_of_mut};
 
-use crate::csr::{disable_interrupts, enable_interrupts};
-use crate::kernel::knl_timer_handler;
-use crate::trap::task_independent;
+use trs_arch_riscv::csr::{disable_interrupts, enable_interrupts};
+use trs_arch_riscv::kernel::{knl_timer_handler, knl_unhandled_trap};
+use trs_arch_riscv::trap::task_independent;
+use trs_arch_riscv::Chip;
 
 const PLIC_ENABLE: usize = 0x2000_1000;
 const PLIC_TYPE: usize = 0x2000_1004;
@@ -37,14 +38,14 @@ const SOURCES: usize = 77;
 const SOURCE_SYSTIMER: usize = 57;
 const SOURCE_FROM_CPU_3: usize = 25;
 
-pub const DISPATCH_LINE: u32 = 1;
+const DISPATCH_LINE: u32 = 1;
 const TIMER_LINE: u32 = 2;
 /// Lines for device interrupts; 0, 3, 4 and 7 belong to the core.
 const DEVICE_LINES: u32 = 0xFFFF_FF60;
 
-pub const DISPATCH_PRIORITY: u32 = 1;
+const DISPATCH_PRIORITY: u32 = 1;
 /// A line is taken if its priority is at least the threshold.
-pub const BASE_THRESHOLD: u32 = 1;
+const BASE_THRESHOLD: u32 = 1;
 const TIMER_LEVEL: i32 = 1;
 
 const INTLEVEL_EI: i32 = 255;
@@ -76,33 +77,6 @@ fn priority_of_level(level: i32) -> u32 {
     (15 - level.clamp(0, 13)) as u32
 }
 
-pub fn threshold() -> u32 {
-    unsafe { read(PLIC_THRESHOLD) }
-}
-
-pub fn set_threshold(value: u32) {
-    unsafe { write(PLIC_THRESHOLD, value.min(15)) };
-    fence();
-}
-
-pub fn priority(line: u32) -> u32 {
-    unsafe { read(PLIC_PRIORITY + 4 * line as usize) }
-}
-
-pub fn request_dispatch() {
-    unsafe { write(FROM_CPU_3, 1) };
-    fence();
-}
-
-pub fn clear_dispatch() {
-    unsafe { write(FROM_CPU_3, 0) };
-    fence();
-}
-
-pub fn dispatch_requested() -> bool {
-    unsafe { read(FROM_CPU_3) != 0 }
-}
-
 unsafe fn route(source: usize, line: u32, priority: u32) {
     write(PLIC_PRIORITY + 4 * line as usize, priority);
     write(INTMTX_MAP + 4 * source, line);
@@ -110,39 +84,77 @@ unsafe fn route(source: usize, line: u32, priority: u32) {
     fence();
 }
 
-pub unsafe fn init_interrupts() {
-    write(PLIC_ENABLE, 0);
-    for source in 0..SOURCES {
-        write(INTMTX_MAP + 4 * source, 0);
-    }
-    write(FROM_CPU_3, 0);
-    set_threshold(BASE_THRESHOLD);
-    core::arch::asm!("csrw mie, {}", in(reg) u32::MAX);
-    route(SOURCE_FROM_CPU_3, DISPATCH_LINE, DISPATCH_PRIORITY);
-}
+pub struct Esp32c6;
 
-/// Call the handler for an interrupt line. Interrupts are enabled.
-pub unsafe fn handle(line: u32) {
-    if line == TIMER_LINE {
-        knl_systim_inthdr();
-        return;
+impl Chip for Esp32c6 {
+    const DISPATCH_LINE: u32 = DISPATCH_LINE;
+    const DISPATCH_PRIORITY: u32 = DISPATCH_PRIORITY;
+    const BASE_THRESHOLD: u32 = BASE_THRESHOLD;
+
+    fn threshold() -> u32 {
+        unsafe { read(PLIC_THRESHOLD) }
     }
-    let source = (*addr_of!(LINE_SOURCE))[line as usize] as usize;
-    if source != 0 {
-        if let Some(handler) = (*addr_of!(HANDLERS))[source - 1] {
-            let intno = (source - 1) as u32;
-            if (*addr_of!(HIGH_LEVEL))[source - 1] {
-                task_independent(|| handler(intno));
-            } else {
-                // An assembly-level handler is on its own, as on Arm
-                handler(intno);
-            }
+
+    fn set_threshold(value: u32) {
+        unsafe { write(PLIC_THRESHOLD, value.min(15)) };
+        fence();
+    }
+
+    fn priority(line: u32) -> u32 {
+        unsafe { read(PLIC_PRIORITY + 4 * line as usize) }
+    }
+
+    fn request_dispatch() {
+        unsafe { write(FROM_CPU_3, 1) };
+        fence();
+    }
+
+    fn clear_dispatch() {
+        unsafe { write(FROM_CPU_3, 0) };
+        fence();
+    }
+
+    fn dispatch_requested() -> bool {
+        unsafe { read(FROM_CPU_3) != 0 }
+    }
+
+    unsafe fn init_interrupts() {
+        write(PLIC_ENABLE, 0);
+        for source in 0..SOURCES {
+            write(INTMTX_MAP + 4 * source, 0);
+        }
+        write(FROM_CPU_3, 0);
+        Self::set_threshold(Self::BASE_THRESHOLD);
+        core::arch::asm!("csrw mie, {}", in(reg) u32::MAX);
+        route(
+            SOURCE_FROM_CPU_3,
+            Self::DISPATCH_LINE,
+            Self::DISPATCH_PRIORITY,
+        );
+    }
+
+    unsafe fn handle(line: u32) {
+        if line == TIMER_LINE {
+            knl_systim_inthdr();
             return;
         }
+        let source = (*addr_of!(LINE_SOURCE))[line as usize] as usize;
+        if source != 0 {
+            if let Some(handler) = (*addr_of!(HANDLERS))[source - 1] {
+                let intno = (source - 1) as u32;
+                if (*addr_of!(HIGH_LEVEL))[source - 1] {
+                    task_independent(|| handler(intno));
+                } else {
+                    // An assembly-level handler is on its own, as on Arm
+                    handler(intno);
+                }
+                return;
+            }
+        }
+        // Nothing to call: shut the line off so that it cannot fire forever
+        write(PLIC_ENABLE, read(PLIC_ENABLE) & !(1 << line));
+        knl_unhandled_trap(0x8000_0000 | line);
     }
-    // Nothing to call: shut the line off so that it cannot fire forever
-    write(PLIC_ENABLE, read(PLIC_ENABLE) & !(1 << line));
-    crate::kernel::knl_unhandled_trap(0x8000_0000 | line);
 }
 
 fn line_of(source: usize) -> Option<u32> {
@@ -159,7 +171,11 @@ fn line_of(source: usize) -> Option<u32> {
 /// Both handler styles are ordinary functions here. A `TA_HLNG` handler runs
 /// as task-independent; a `TA_ASM` handler is called as it is.
 #[no_mangle]
-pub unsafe extern "C" fn knl_define_inthdr(intno: i32, intatr: u32, inthdr: Option<Handler>) -> i32 {
+pub unsafe extern "C" fn knl_define_inthdr(
+    intno: i32,
+    intatr: u32,
+    inthdr: Option<Handler>,
+) -> i32 {
     (*addr_of_mut!(HIGH_LEVEL))[intno as usize] = intatr & TA_HLNG != 0;
     (*addr_of_mut!(HANDLERS))[intno as usize] = inthdr;
     0 // E_OK
@@ -220,8 +236,7 @@ pub unsafe extern "C" fn knl_terminate_hw_timer() {
 pub unsafe extern "C" fn knl_get_hw_timer_nsec() -> u32 {
     let elapsed = now().wrapping_sub(addr_of!(TICK_AT).read_volatile());
     // Below two periods, so this cannot overflow
-    elapsed.min(2 * PERIOD - 1) / TICKS_PER_US * 1000
-        + elapsed % TICKS_PER_US * 1000 / TICKS_PER_US
+    elapsed.min(2 * PERIOD - 1) / TICKS_PER_US * 1000 + elapsed % TICKS_PER_US * 1000 / TICKS_PER_US
 }
 
 /* ---- system library ---- */
@@ -242,15 +257,15 @@ pub unsafe extern "C" fn WaitNsec(nsec: u32) {
 #[no_mangle]
 pub extern "C" fn SetCpuIntLevel(level: i32) {
     if (0..14).contains(&level) {
-        set_threshold(priority_of_level(level));
+        Esp32c6::set_threshold(priority_of_level(level));
     } else {
-        set_threshold(BASE_THRESHOLD);
+        Esp32c6::set_threshold(BASE_THRESHOLD);
     }
 }
 
 #[no_mangle]
 pub extern "C" fn GetCpuIntLevel() -> i32 {
-    let t = threshold();
+    let t = Esp32c6::threshold();
     if t <= BASE_THRESHOLD {
         INTLEVEL_EI
     } else {

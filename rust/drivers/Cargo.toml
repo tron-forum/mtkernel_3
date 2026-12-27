@@ -1,0 +1,6 @@
+[package]
+name = "trs-drivers"
+description = "Device drivers"
+version.workspace = true
+edition.workspace = true
+

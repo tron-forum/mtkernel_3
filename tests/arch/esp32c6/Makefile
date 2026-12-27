@@ -50,8 +50,8 @@ OBJS := $(patsubst $(ROOT)/%.c,$(OUT)/%.o,$(SRCS)) \
         $(patsubst $(TESTS)/%.c,$(OUT)/tests/%.o,$(wildcard $(TESTS)/api/*.c $(TESTS)/common/*.c)) \
         $(OUT)/tests/port.o $(OUT)/tests/board.o $(OUT)/tests/start.o
 
-CRATE   := $(ROOT)/rust/trs-port-riscv
-RUSTLIB := $(CRATE)/target/riscv32imac-unknown-none-elf/release/libtrs_port_riscv.a
+RUSTTARGET := riscv32imac-unknown-none-elf
+RUSTLIB := $(ROOT)/target/$(RUSTTARGET)/release/libtrs_bsp_esp32c6.a
 
 ELF := $(OUT)/kernel_tests.elf
 
@@ -64,8 +64,11 @@ $(OUT)/config/config.h: $(ROOT)/config/config.h
 	sed -e 's/^\(#define[[:space:]]*USE_LEGACY_API[[:space:]]*\)(0)/\1(1)/' \
 	    -e 's/^\(#define[[:space:]]*CNF_MAX_PORID[[:space:]]*\)(0)/\1(4)/' $< > $@
 
-$(RUSTLIB): $(CRATE)/Cargo.toml $(wildcard $(CRATE)/src/*.rs)
-	cd $(CRATE) && $(CARGO) build --release --target riscv32imac-unknown-none-elf
+# Cargo tracks its own dependencies, so always ask it
+$(RUSTLIB): FORCE
+	$(CARGO) build --release -p trs-bsp-esp32c6 --target $(RUSTTARGET)
+
+FORCE:
 
 # --whole-archive is not needed: the C objects refer to every entry point, and
 # the board's strong knl_unhandled_trap() replaces the kernel's weak one
