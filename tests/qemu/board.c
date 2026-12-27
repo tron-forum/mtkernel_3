@@ -19,6 +19,13 @@
 #define UART0_CTRL	(*(_UW*)0x40004008)
 #define UART0_BAUDDIV	(*(_UW*)0x40004010)
 
+int		board_status = 2;	/* exit status if the kernel shuts down */
+const char	*board_expect;		/* console text that ends the run */
+
+/* CMSDK watchdog; on this board it raises NMI */
+#define WDOG_LOAD	(*(_UW*)0x40008000)
+#define WDOG_CTRL	(*(_UW*)0x40008008)
+
 /* Semihosting SYS_EXIT_EXTENDED: end QEMU with an exit status */
 void board_exit( int status )
 {
@@ -36,7 +43,7 @@ EXPORT void knl_startup_hw( void )
 	UART0_CTRL = 1;		/* TX enable */
 }
 
-EXPORT void knl_shutdown_hw( void )	{ board_exit(2); }	/* unexpected during tests */
+EXPORT void knl_shutdown_hw( void )	{ board_exit(board_status); }
 EXPORT ER   knl_restart_hw( W mode )	{ return E_NOSPT; }
 EXPORT ER   knl_init_device( void )	{ return E_OK; }
 EXPORT ER   knl_start_device( void )	{ return E_OK; }
@@ -53,6 +60,7 @@ static void fault( const char *name )
 	board_exit(3);
 }
 
+EXPORT void NMI_Handler( void )	{ board_exit(board_status); }
 EXPORT void HardFault_Handler( void )	{ fault("hard fault"); }
 EXPORT void UsageFault_Handler( void )	{ fault("usage fault"); }
 EXPORT void BusFault_Handler( void )	{ fault("bus fault"); }
@@ -60,7 +68,20 @@ EXPORT void MemManage_Handler( void )	{ fault("memory fault"); }
 
 EXPORT void tm_snd_dat( const UB *buf, INT size )
 {
+	static int	match;
+
 	while ( size-- > 0 ) {
+		if ( board_expect != NULL ) {
+			match = ( *buf == (UB)board_expect[match] )? match + 1: 0;
+			if ( board_expect[match] == '\0' ) {
+				/* Give the kernel time to reach its endless
+				   loop, then let the watchdog's NMI end the
+				   run; interrupts are masked at this point. */
+				board_expect = NULL;
+				WDOG_LOAD = 250000;
+				WDOG_CTRL = 1;
+			}
+		}
 		while ( UART0_STATE & 1 );
 		UART0_DATA = *buf++;
 	}

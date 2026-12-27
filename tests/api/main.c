@@ -58,12 +58,34 @@ void reap( ID tskid )
 	EQ(tk_del_tsk(tskid), E_OK);
 }
 
+#if FINISH_FATAL
+/*
+ * tk_ext_tsk() in a handler is fatal: it reports and spins for ever. It can
+ * only be tested as the very last thing; the console sees the report and
+ * ends the run.
+ */
+static void exit_in_handler( void *exinf )	{ tk_ext_tsk(); }
+
+static void finish_in_handler( void )
+{
+	T_CALM	c = { .almatr = TA_HLNG, .almhdr = (FP)exit_in_handler };
+
+	board_expect = "tk_ext_tsk was called in the task independent";
+	tk_sta_alm(tk_cre_alm(&c), 0);
+	tm_printf((UB*)"# tk_ext_tsk returned in a handler\n");
+	board_exit(1);
+}
+#endif
+
 /* Overrides the weak usermain() of the kernel */
 EXPORT INT usermain( void )
 {
 	const TEST	*suites[] = { task_tests, sync_tests, memory_tests, time_tests, system_tests,
 		blocking_tests, queue_tests, mutex_tests, error_tests, device_tests,
-		fpu_tests, rendezvous_tests, debug_tests };
+		fpu_tests, rendezvous_tests, debug_tests,
+		stale_tests, waitq_tests, create_tests,
+		tasks2_tests, white_tests,
+		rdv2_tests, devio_tests };
 	const TEST	*t;
 	int		i, total = 0, failed = 0;
 
@@ -81,6 +103,9 @@ EXPORT INT usermain( void )
 		}
 	}
 	tm_printf((UB*)"1..%d\n# %d passed, %d failed\n", total, total - failed, failed);
-	board_exit(failed ? 1 : 0);
-	return 0;
+	board_status = failed ? 1 : 0;
+#if FINISH_FATAL
+	finish_in_handler();		/* never returns */
+#endif
+	return 0;			/* the kernel shuts down */
 }

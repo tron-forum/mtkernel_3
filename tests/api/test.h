@@ -43,5 +43,8 @@ typedef struct { const char *name; void (*fn)(void); } TEST;
 extern const TEST task_tests[], sync_tests[], memory_tests[], time_tests[], system_tests[];
 extern const TEST blocking_tests[], queue_tests[], mutex_tests[], error_tests[];
 extern const TEST device_tests[], fpu_tests[], rendezvous_tests[], debug_tests[];
+extern const TEST stale_tests[], waitq_tests[], create_tests[];
+extern const TEST tasks2_tests[], white_tests[];
+extern const TEST devio_tests[], rdv2_tests[];
 
 #endif

@@ -17,11 +17,16 @@ else
 ARCH    := -mcpu=cortex-m4 -mthumb -mfloat-abi=soft
 endif
 COMMON  := $(ARCH) -ffreestanding -g3 -O0 -MMD -MP -D_IOTE_STM32L4_ \
-           -I$(ROOT)/include -I$(ROOT)/config -I$(ROOT)/kernel/knlinc -Iapi -Iqemu
+           -I$(ROOT)/include -I$(ROOT)/config -I$(ROOT)/kernel/knlinc -I$(ROOT)/kernel/tkernel -Iapi -Iqemu
 CFLAGS  := $(COMMON) -std=gnu11
 # dispatch.S saves FPU registers, so the assembler must accept FPU instructions
 ASFLAGS := $(filter-out -mfloat-abi=% -mfpu=%,$(COMMON)) -mfpu=fpv4-sp-d16 \
            -mfloat-abi=$(if $(filter fpu,$(VARIANT)),hard,softfp) -x assembler-with-cpp
+
+# The base run ends on a fatal error on purpose; the others shut down normally
+ifeq ($(VARIANT),base)
+CFLAGS  += -DFINISH_FATAL=1
+endif
 
 # The rendezvous variant builds with a modified copy of config/config.h
 ifeq ($(VARIANT),rdv)
@@ -74,11 +79,19 @@ test:
 run: $(ELF)
 	timeout $(TIMEOUT) $(QEMU) -M mps2-an386 -nographic -monitor none -serial stdio \
 		-semihosting-config enable=on,target=native -icount shift=5,sleep=off \
-		-kernel $(ELF) </dev/null
+		$(QEMUFLAGS) -kernel $(ELF) </dev/null
+
+# Run every variant with execution logging, then report kernel/tkernel coverage
+VARIANTS := base fpu rdv
+coverage:
+	for v in $(VARIANTS); do \
+		$(MAKE) run VARIANT=$$v QEMUFLAGS="-d in_asm -D build/$$v/in_asm.log" || exit 1; \
+	done
+	python3 coverage.py $(VARIANTS)
 
 clean:
 	rm -rf build
 
 -include $(OBJS:.o=.d)
 
-.PHONY: all test run clean
+.PHONY: all test run coverage clean
