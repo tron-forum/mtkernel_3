@@ -45,7 +45,7 @@ jobs:
       - run: rustup toolchain install
       - name: Install the RISC-V compiler
         run: sudo apt-get update && sudo apt-get install -y gcc-riscv64-unknown-elf libudev-dev pkg-config
-      - uses: actions/cache@v7
+      - uses: actions/cache@v6
         id: espflash
         with:
           path: ~/.cargo/bin/espflash
