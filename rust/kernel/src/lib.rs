@@ -9,11 +9,15 @@ pub mod eventflag;
 pub mod klock;
 #[cfg(use_mailbox)]
 pub mod mailbox;
+#[cfg(use_messagebuffer)]
+pub mod messagebuf;
 #[cfg(use_mutex)]
 pub mod mutex;
 pub mod object;
 pub mod queue;
 pub mod ready_queue;
+#[cfg(all(use_legacy_api, use_rendezvous))]
+pub mod rendezvous;
 #[cfg(use_semaphore)]
 pub mod semaphore;
 pub mod task;
