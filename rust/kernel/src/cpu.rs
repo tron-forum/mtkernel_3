@@ -75,6 +75,11 @@ pub unsafe fn critical_section<R>(f: impl FnOnce() -> R) -> R {
     result
 }
 
+/// True in a handler, or before there are tasks (`in_indp()`).
+pub unsafe fn task_independent() -> bool {
+    core::ptr::addr_of!(knl_taskindp).read_volatile() > 0 || (*knl_ctxtsk.get()).is_null()
+}
+
 /// True where the caller cannot wait: dispatching is disabled, interrupts are
 /// masked, or this is not a task (`in_ddsp()`).
 pub unsafe fn dispatch_disabled() -> bool {
@@ -82,10 +87,7 @@ pub unsafe fn dispatch_disabled() -> bool {
     let masked = get_basepri() != 0;
     #[cfg(target_arch = "riscv32")]
     let masked = knl_rv_getint() != 0;
-    *knl_dispatch_disabled.get() != DDS_ENABLE
-        || core::ptr::addr_of!(knl_taskindp).read_volatile() > 0
-        || (*knl_ctxtsk.get()).is_null()
-        || masked
+    *knl_dispatch_disabled.get() != DDS_ENABLE || task_independent() || masked
 }
 
 /// Build the stack frame that the first dispatch of the task restores.

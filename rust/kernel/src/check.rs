@@ -42,6 +42,17 @@ pub unsafe fn dispatch() -> Result<(), ER> {
     Ok(())
 }
 
+/// `CHK_CTX`: the caller is a task, not a handler.
+///
+/// # Safety
+/// Only the kernel calls this, in privileged mode.
+pub unsafe fn in_task() -> Result<(), ER> {
+    if cfg!(chk_ctx) && crate::cpu::task_independent() {
+        return Err(trs_types::E_CTX);
+    }
+    Ok(())
+}
+
 /// A system call's return value: the value, or the error code.
 pub fn code(result: Result<ER, ER>) -> ER {
     result.unwrap_or_else(|error| error)

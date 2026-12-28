@@ -7,6 +7,10 @@ pub mod cpu;
 #[cfg(use_eventflag)]
 pub mod eventflag;
 pub mod klock;
+#[cfg(use_mailbox)]
+pub mod mailbox;
+#[cfg(use_mutex)]
+pub mod mutex;
 pub mod object;
 pub mod queue;
 pub mod ready_queue;
