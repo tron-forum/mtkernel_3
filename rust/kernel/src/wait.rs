@@ -83,6 +83,25 @@ unsafe fn enter_wait() -> *mut TCB {
     tcb
 }
 
+/// Take a waiting task off the timer and wait queues, leaving it in WAIT, to
+/// move it to another wait.
+#[cfg(all(use_legacy_api, use_rendezvous))]
+pub(crate) unsafe fn cancel(tcb: *mut TCB) {
+    queue::remove(&raw mut (*tcb).wtmeb.queue);
+    queue::remove(&raw mut (*tcb).tskque);
+}
+
+/// Give a task that was taken off its queues a wait with no time limit.
+#[cfg(all(use_legacy_api, use_rendezvous))]
+pub(crate) unsafe fn wait_forever(tcb: *mut TCB) {
+    knl_timer_insert(
+        &raw mut (*tcb).wtmeb,
+        trs_types::TMO_FEVR,
+        Some(timed_out),
+        tcb.cast(),
+    );
+}
+
 /// Put the calling task into WAIT with a timeout.
 #[no_mangle]
 pub unsafe extern "C" fn knl_make_wait(tmout: TMO, _atr: ATR) {
