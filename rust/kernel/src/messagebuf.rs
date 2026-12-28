@@ -31,10 +31,7 @@ use crate::wait::{
 };
 
 #[cfg(use_imalloc)]
-extern "C" {
-    fn knl_Imalloc(size: SZ) -> *mut c_void;
-    fn knl_Ifree(ptr: *mut c_void);
-}
+use crate::memory::{knl_Ifree, knl_Imalloc};
 
 /// The length in front of each message in the ring.
 type Header = INT;
