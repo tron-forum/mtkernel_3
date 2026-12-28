@@ -40,7 +40,7 @@ CONFIG  := $(BUILD)/config/config.h
 endif
 
 # Portable code, the Armv7-M core and the STM32L4 CPU layer
-DIRS := kernel/tkernel kernel/tstdlib kernel/sysinit kernel/inittask kernel/usermain \
+DIRS := kernel/tkernel kernel/sysinit kernel/inittask kernel/usermain \
         lib/libtm lib/libtk \
         lib/libtk/sysdepend/cpu/core/armv7m lib/libtk/sysdepend/cpu/stm32l4 \
         kernel/sysdepend/cpu/core/armv7m kernel/sysdepend/cpu/stm32l4

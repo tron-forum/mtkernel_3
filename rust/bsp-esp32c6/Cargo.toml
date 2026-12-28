@@ -8,8 +8,9 @@ edition.workspace = true
 crate-type = ["staticlib"]
 
 [features]
-# The test builds' comparison of C and Rust layouts (tests/abi/abi.py)
-abi-check = ["trs-types/abi-check"]
+# What the test builds add: the C and Rust layout tables (tests/abi/abi.py) and
+# entry points for testing Rust code that C does not otherwise call
+abi-check = ["trs-types/abi-check", "trs-kernel/test-exports"]
 
 [dependencies]
 trs-types = { path = "../types" }

@@ -1,6 +1,7 @@
 # Kernel API tests
 
-Behavior tests for the C kernel, to be run unchanged against the Rust port.
+Behavior tests for the kernel, written against the C version and run unchanged
+as modules are ported to Rust.
 
     make -C tests test                 # all three variants
     make -C tests run VARIANT=base     # or one of: base, fpu, rdv
@@ -25,6 +26,9 @@ STM32L4 board files are replaced, by `arch/armv7m/board.c` and
 `arch/armv7m/mps2.ld`.
 
 ## Coverage of the core kernel
+
+Coverage is measured for the C files only. Code ported to Rust is run by the
+same tests but is not in the report.
 
 Every line of `kernel/tkernel` that can execute is run by these tests. The nine
 that cannot are listed, with reasons, in `coverage.py`, which fails if any

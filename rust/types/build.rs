@@ -33,6 +33,7 @@ fn main() {
 
     // Every name the headers can test must be declared to the compiler
     let mut out = String::new();
+    let (mut known, mut on) = (Vec::new(), Vec::new());
     for (name, value) in &defines {
         if name.starts_with('_') {
             continue;
@@ -40,14 +41,19 @@ fn main() {
         let flag = name.to_lowercase();
         if name.starts_with("USE_") || name.starts_with("CHK_") {
             println!("cargo:rustc-check-cfg=cfg({flag})");
+            known.push(flag.clone());
             if *value != Some(0) {
                 println!("cargo:rustc-cfg={flag}");
+                on.push(flag);
             }
         }
         if let Some(value) = value {
             writeln!(out, "pub const {name}: i32 = {value};").unwrap();
         }
     }
+    // Read as DEP_TRS_CONFIG_KNOWN and DEP_TRS_CONFIG_ON
+    println!("cargo:known={}", known.join(","));
+    println!("cargo:on={}", on.join(","));
     let path = PathBuf::from(env::var("OUT_DIR").unwrap()).join("config.rs");
     std::fs::write(path, out).unwrap();
 }
