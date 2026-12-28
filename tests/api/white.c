@@ -10,7 +10,9 @@
 #include "wait.h"
 #include "klock.h"
 #include "timer.h"
-#include "mempfix.h"
+
+/* The lock of a fixed pool (rust/kernel/src/mempfix.rs) */
+IMPORT OBJLOCK *knl_mpf_objlock( ID mpfid );
 
 static volatile ER	got;
 
@@ -20,6 +22,8 @@ static void internal_allocator( void )
 	int	i;
 
 	CHECK(knl_Imalloc(0) == NULL);
+	CHECK(knl_Imalloc(INT_MAX) == NULL);	/* cannot be rounded up */
+	CHECK(knl_Icalloc(0x10000, 0x10000) == NULL);	/* size overflows */
 	p = knl_Imalloc(1);		CHECK(p != NULL);	knl_Ifree(p);
 
 	p = knl_Icalloc(8, 4);		CHECK(p != NULL);
@@ -67,9 +71,9 @@ static void locked_fixed_pool( void )
 	CREATED(id, tk_cre_mpf(&c));
 	EQ(tk_get_mpf(id, &p, TMO_POL), E_OK);
 	EQ(tk_rel_mpf(id, (B*)p + 1), E_PAR);	/* not the start of a block */
-	knl_LockOBJ(&knl_mpfcb_table[INDEX_MPF(id)].lock);
+	knl_LockOBJ(knl_mpf_objlock(id));
 	EQ(td_ref_mpf(id, &r), E_CTX);
-	knl_UnlockOBJ(&knl_mpfcb_table[INDEX_MPF(id)].lock);
+	knl_UnlockOBJ(knl_mpf_objlock(id));
 	tk_del_mpf(id);
 }
 

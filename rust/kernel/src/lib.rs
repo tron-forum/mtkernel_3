@@ -9,6 +9,12 @@ pub mod eventflag;
 pub mod klock;
 #[cfg(use_mailbox)]
 pub mod mailbox;
+#[cfg(any(use_imalloc, use_memorypool))]
+pub mod memory;
+#[cfg(use_fix_memorypool)]
+pub mod mempfix;
+#[cfg(use_memorypool)]
+pub mod mempool;
 #[cfg(use_messagebuffer)]
 pub mod messagebuf;
 #[cfg(use_mutex)]
