@@ -6,7 +6,7 @@ repository root.
 | Crate | Holds | State |
 |---|---|---|
 | `types` | Types, error codes, constants, structures and configuration | Ported; checked against the C headers |
-| `kernel` | The portable kernel (`kernel/`) | `tstdlib`, timer, ready queue, task, wait and kernel lock ported; the rest is C |
+| `kernel` | The portable kernel (`kernel/`) | `tstdlib`, timer, ready queue, task, wait, kernel lock and semaphores ported; the rest is C |
 | `arch-armv7m` | CPU layer for Armv7-M | Empty; still C and assembly |
 | `arch-riscv` | CPU layer for RISC-V | Context switch and traps |
 | `bsp-stm32l4` | STM32L4 board | System timer; the rest is C |

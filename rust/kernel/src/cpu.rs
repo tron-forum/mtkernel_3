@@ -35,6 +35,11 @@ extern "C" {
     fn knl_dispatch();
     #[cfg(target_arch = "arm")]
     fn set_basepri(state: UINT);
+    #[cfg(target_arch = "arm")]
+    fn get_basepri() -> UINT;
+    #[cfg(target_arch = "riscv32")]
+    fn knl_rv_getint() -> UINT;
+    static knl_taskindp: trs_types::W;
     #[cfg(target_arch = "riscv32")]
     fn knl_rv_restore(state: UINT);
 }
@@ -68,6 +73,19 @@ pub unsafe fn critical_section<R>(f: impl FnOnce() -> R) -> R {
     }
     restore(state);
     result
+}
+
+/// True where the caller cannot wait: dispatching is disabled, interrupts are
+/// masked, or this is not a task (`in_ddsp()`).
+pub unsafe fn dispatch_disabled() -> bool {
+    #[cfg(target_arch = "arm")]
+    let masked = get_basepri() != 0;
+    #[cfg(target_arch = "riscv32")]
+    let masked = knl_rv_getint() != 0;
+    *knl_dispatch_disabled.get() != DDS_ENABLE
+        || core::ptr::addr_of!(knl_taskindp).read_volatile() > 0
+        || (*knl_ctxtsk.get()).is_null()
+        || masked
 }
 
 /// Build the stack frame that the first dispatch of the task restores.
