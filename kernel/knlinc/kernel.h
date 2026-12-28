@@ -42,7 +42,8 @@ typedef struct task_control_block	TCB;
 
 #include "../tkernel/timer.h"
 #include "../tkernel/winfo.h"
-#include "../tkernel/mutex.h"
+/* Mutex control block (rust/kernel/src/mutex.rs) */
+struct mutex_control_block;
 
 #include "../sysdepend/sys_msg.h"
 #include "../sysdepend/cpu_status.h"
@@ -93,7 +94,7 @@ struct task_control_block {
 	RNO	wrdvno;		/* For creating rendezvous number */
 #endif
 #if USE_MUTEX == 1
-	MTXCB	*mtxlist;	/* List of hold mutexes */
+	struct mutex_control_block	*mtxlist;	/* List of hold mutexes */
 #endif
 
 #if USE_DBGSPT && defined(USE_FUNC_TD_INF_TSK)

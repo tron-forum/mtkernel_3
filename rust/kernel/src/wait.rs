@@ -117,7 +117,7 @@ pub unsafe extern "C" fn knl_wait_tskid(wait_queue: *mut QUEUE) -> ID {
 }
 
 /// Queue by priority, behind the tasks of the same priority.
-unsafe fn insert_by_priority(tcb: *mut TCB, head: *mut QUEUE) {
+pub(crate) unsafe fn insert_by_priority(tcb: *mut TCB, head: *mut QUEUE) {
     let mut q = (*head).next;
     while q != head && (*q.cast::<TCB>()).priority <= (*tcb).priority {
         q = (*q).next;
