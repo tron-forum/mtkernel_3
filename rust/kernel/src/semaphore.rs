@@ -8,19 +8,21 @@
 // The C names, which the remaining C code uses
 #![allow(non_upper_case_globals)]
 
-use core::mem::{offset_of, MaybeUninit};
 use core::ptr;
 use trs_types::{
-    ATR, CNF_MAX_SEMID, ER, E_LIMIT, E_NOEXS, E_OK, E_PAR, E_QOVR, E_SYS, GCB, ID, INT, QUEUE,
-    TA_CNT, TA_TPRI, TCB, TMO, TTW_SEM, T_CSEM, WINFO_SEM, WSPEC,
+    ATR, CNF_MAX_SEMID, ER, E_LIMIT, E_OK, E_PAR, E_QOVR, ID, INT, QUEUE, TA_CNT, TA_TPRI, TCB,
+    TMO, TTW_SEM, T_CSEM, WINFO_SEM, WSPEC,
 };
 
-use crate::cpu::{critical_section, KernelCell};
+use crate::check;
+use crate::cpu::critical_section;
+use crate::object::{assert_gcb_head, Table};
 use crate::task::knl_ctxtsk;
+#[cfg(any(use_func_tk_ref_sem, use_func_td_ref_sem))]
+use crate::wait::knl_wait_tskid;
 use crate::wait::{
     knl_gcb_change_priority, knl_gcb_make_wait, knl_gcb_top_of_wait_queue, knl_wait_release_ok,
 };
-use crate::{check, queue};
 
 const NUM_SEMID: usize = CNF_MAX_SEMID as usize;
 
@@ -40,52 +42,13 @@ struct SEMCB {
     name: [u8; trs_types::OBJECT_NAME_LENGTH as usize],
 }
 
-const _: () = {
-    assert!(offset_of!(SEMCB, wait_queue) == offset_of!(GCB, wait_queue));
-    assert!(offset_of!(SEMCB, semid) == offset_of!(GCB, objid));
-    assert!(offset_of!(SEMCB, exinf) == offset_of!(GCB, exinf));
-    assert!(offset_of!(SEMCB, sematr) == offset_of!(GCB, objatr));
-};
+assert_gcb_head!(SEMCB, semid, sematr);
 
-static TABLE: KernelCell<MaybeUninit<[SEMCB; NUM_SEMID]>> = KernelCell::new(MaybeUninit::zeroed());
-/// The control blocks that are not in use
-static FREE: KernelCell<MaybeUninit<QUEUE>> = KernelCell::new(MaybeUninit::zeroed());
-
-fn table() -> *mut SEMCB {
-    TABLE.get().cast()
-}
-
-fn free() -> *mut QUEUE {
-    FREE.get().cast()
-}
-
-/// The control block for an ID, which has been range checked.
-unsafe fn semcb(semid: ID) -> *mut SEMCB {
-    table().add((semid - 1) as usize)
-}
-
-/// The control block of a semaphore that exists.
-unsafe fn existing(semid: ID) -> Result<*mut SEMCB, ER> {
-    let cb = semcb(semid);
-    if (*cb).semid == 0 {
-        Err(E_NOEXS)
-    } else {
-        Ok(cb)
-    }
-}
+static SEMAPHORES: Table<SEMCB, NUM_SEMID> = Table::new();
 
 #[no_mangle]
 pub unsafe extern "C" fn knl_semaphore_initialize() -> ER {
-    if NUM_SEMID < 1 {
-        return E_SYS;
-    }
-    queue::init(free());
-    for i in 0..NUM_SEMID {
-        let cb = table().add(i);
-        (*cb).semid = 0;
-        queue::insert(&raw mut (*cb).wait_queue, free());
-    }
-    E_OK
+    SEMAPHORES.initialize()
 }
 
 #[no_mangle]
@@ -104,13 +67,7 @@ unsafe fn create(packet: &T_CSEM) -> Result<ID, ER> {
     check::par(packet.maxsem >= packet.isemcnt)?;
 
     critical_section(|| {
-        let cb: *mut SEMCB = queue::remove_next(free()).cast();
-        if cb.is_null() {
-            return Err(E_LIMIT);
-        }
-        let semid = cb.offset_from(table()) as ID + 1;
-        queue::init(&raw mut (*cb).wait_queue);
-        (*cb).semid = semid;
+        let (cb, semid) = SEMAPHORES.allocate().ok_or(E_LIMIT)?;
         (*cb).exinf = packet.exinf;
         (*cb).sematr = packet.sematr;
         (*cb).semcnt = packet.isemcnt;
@@ -137,11 +94,7 @@ pub unsafe extern "C" fn tk_del_sem(semid: ID) -> ER {
 unsafe fn delete(semid: ID) -> Result<ER, ER> {
     check::id(semid, CNF_MAX_SEMID)?;
     critical_section(|| {
-        let cb = existing(semid)?;
-        // Waiting tasks get E_DLT
-        crate::wait::knl_wait_delete(&raw mut (*cb).wait_queue);
-        queue::insert(&raw mut (*cb).wait_queue, free());
-        (*cb).semid = 0;
+        SEMAPHORES.delete(SEMAPHORES.existing(semid)?);
         Ok(E_OK)
     })
 }
@@ -155,7 +108,7 @@ unsafe fn signal(semid: ID, cnt: INT) -> Result<ER, ER> {
     check::id(semid, CNF_MAX_SEMID)?;
     check::par(cnt > 0)?;
     critical_section(|| {
-        let cb = existing(semid)?;
+        let cb = SEMAPHORES.existing(semid)?;
         if cnt > (*cb).maxsem.wrapping_sub((*cb).semcnt) {
             return Err(E_QOVR);
         }
@@ -187,7 +140,7 @@ unsafe fn signal(semid: ID, cnt: INT) -> Result<ER, ER> {
 
 /// A waiter's priority changed (`oldpri >= 0`) or a waiter left.
 unsafe fn reallocate(tcb: *mut TCB, oldpri: INT) {
-    let cb = semcb((*tcb).wid);
+    let cb = SEMAPHORES.get((*tcb).wid);
     if oldpri >= 0 {
         knl_gcb_change_priority(cb.cast(), tcb);
     }
@@ -243,7 +196,7 @@ unsafe fn acquire(semid: ID, cnt: INT, tmout: TMO) -> Result<ER, ER> {
     let mut waited: ER = E_OK;
     let wercd = &raw mut waited;
     critical_section(|| {
-        let cb = existing(semid)?;
+        let cb = SEMAPHORES.existing(semid)?;
         if cfg!(chk_par) && cnt > (*cb).maxsem {
             return Err(E_PAR);
         }
@@ -276,9 +229,9 @@ pub unsafe extern "C" fn tk_ref_sem(semid: ID, pk_rsem: *mut trs_types::T_RSEM) 
 unsafe fn refer(semid: ID, packet: *mut trs_types::T_RSEM) -> Result<ER, ER> {
     check::id(semid, CNF_MAX_SEMID)?;
     critical_section(|| {
-        let cb = existing(semid)?;
+        let cb = SEMAPHORES.existing(semid)?;
         (*packet).exinf = (*cb).exinf;
-        (*packet).wtsk = crate::wait::knl_wait_tskid(&raw mut (*cb).wait_queue);
+        (*packet).wtsk = knl_wait_tskid(&raw mut (*cb).wait_queue);
         (*packet).semcnt = (*cb).semcnt;
         Ok(E_OK)
     })
@@ -288,13 +241,15 @@ unsafe fn refer(semid: ID, packet: *mut trs_types::T_RSEM) -> Result<ER, ER> {
 #[cfg(use_dbgspt)]
 mod debug {
     use super::*;
+    #[cfg(use_func_td_sem_que)]
+    use crate::object::list_waiters;
 
     #[cfg(use_object_name)]
     #[no_mangle]
     unsafe extern "C" fn knl_semaphore_getname(id: ID, name: *mut *mut u8) -> ER {
         check::code(check::id(id, CNF_MAX_SEMID).and_then(|()| {
             crate::cpu::interrupts_disabled(|| {
-                let cb = existing(id)?;
+                let cb = SEMAPHORES.existing(id)?;
                 if (*cb).sematr & trs_types::TA_DSNAME == 0 {
                     return Err(trs_types::E_OBJ);
                 }
@@ -308,19 +263,7 @@ mod debug {
     #[cfg(use_func_td_lst_sem)]
     #[no_mangle]
     unsafe extern "C" fn td_lst_sem(list: *mut ID, nent: INT) -> INT {
-        crate::cpu::interrupts_disabled(|| {
-            let mut n = 0;
-            for i in 0..NUM_SEMID {
-                let semid = (*table().add(i)).semid;
-                if semid != 0 {
-                    if n < nent {
-                        *list.add(n as usize) = semid;
-                    }
-                    n += 1;
-                }
-            }
-            n
-        })
+        crate::cpu::interrupts_disabled(|| SEMAPHORES.list(list, nent))
     }
 
     #[cfg(use_func_td_ref_sem)]
@@ -328,9 +271,9 @@ mod debug {
     unsafe extern "C" fn td_ref_sem(semid: ID, pk_rsem: *mut trs_types::TD_RSEM) -> ER {
         check::code(check::id(semid, CNF_MAX_SEMID).and_then(|()| {
             crate::cpu::interrupts_disabled(|| {
-                let cb = existing(semid)?;
+                let cb = SEMAPHORES.existing(semid)?;
                 (*pk_rsem).exinf = (*cb).exinf;
-                (*pk_rsem).wtsk = crate::wait::knl_wait_tskid(&raw mut (*cb).wait_queue);
+                (*pk_rsem).wtsk = knl_wait_tskid(&raw mut (*cb).wait_queue);
                 (*pk_rsem).semcnt = (*cb).semcnt;
                 Ok(E_OK)
             })
@@ -343,18 +286,8 @@ mod debug {
     unsafe extern "C" fn td_sem_que(semid: ID, list: *mut ID, nent: INT) -> INT {
         check::code(check::id(semid, CNF_MAX_SEMID).and_then(|()| {
             crate::cpu::interrupts_disabled(|| {
-                let cb = existing(semid)?;
-                let head = &raw mut (*cb).wait_queue;
-                let mut q = (*head).next;
-                let mut n = 0;
-                while q != head {
-                    if n < nent {
-                        *list.add(n as usize) = (*q.cast::<TCB>()).tskid;
-                    }
-                    n += 1;
-                    q = (*q).next;
-                }
-                Ok(n)
+                let cb = SEMAPHORES.existing(semid)?;
+                Ok(list_waiters(&raw mut (*cb).wait_queue, list, nent))
             })
         }))
     }

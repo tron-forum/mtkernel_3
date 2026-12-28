@@ -4,7 +4,10 @@
 
 pub mod check;
 pub mod cpu;
+#[cfg(use_eventflag)]
+pub mod eventflag;
 pub mod klock;
+pub mod object;
 pub mod queue;
 pub mod ready_queue;
 #[cfg(use_semaphore)]
