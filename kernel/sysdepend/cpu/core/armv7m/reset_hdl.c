@@ -39,6 +39,9 @@ IMPORT	const void *__noinit_end;
 #endif
 
 IMPORT const void (*vector_tbl[])();
+/* The start of the program. kernel.h does not declare it when the kernel's own
+   entry has a prefix (ADD_PREFIX_MAIN_FUNC) */
+IMPORT INT main(void);
 
 EXPORT void Reset_Handler(void)
 {
