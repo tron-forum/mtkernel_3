@@ -2,10 +2,16 @@
 
 #![no_std]
 
+#[cfg(use_alarmhandler)]
+pub mod alarm;
 pub mod check;
 pub mod cpu;
+#[cfg(use_cyclichandler)]
+pub mod cyclic;
 #[cfg(use_eventflag)]
 pub mod eventflag;
+#[cfg(any(use_cyclichandler, use_alarmhandler))]
+mod handler;
 pub mod klock;
 #[cfg(use_mailbox)]
 pub mod mailbox;
@@ -26,6 +32,8 @@ pub mod ready_queue;
 pub mod rendezvous;
 #[cfg(use_semaphore)]
 pub mod semaphore;
+#[cfg(use_timemanagement)]
+pub mod system_time;
 pub mod task;
 pub mod timer;
 pub mod tstdlib;
