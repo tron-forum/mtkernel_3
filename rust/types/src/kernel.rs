@@ -194,3 +194,42 @@ pub struct TCB {
 /// Bits of `TCB::klock`.
 pub const KLOCKWAIT: UINT = 1;
 pub const KLOCKED: UINT = 2;
+
+/// Task states (`kernel/tkernel/task.h`), as held in `TCB::state`.
+pub const TS_NONEXIST: UB = 0;
+pub const TS_READY: UB = 1;
+pub const TS_WAIT: UB = 2;
+pub const TS_SUSPEND: UB = 4;
+pub const TS_WAITSUS: UB = 6;
+pub const TS_DORMANT: UB = 8;
+
+/// Ready queue (`kernel/tkernel/ready_queue.h`).
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct RDYQUE {
+    /// Highest priority in the queue, or the number of priorities if empty
+    pub top_priority: INT,
+    pub tskque: [QUEUE; CNF_MAX_TSKPRI as usize],
+    /// Always null: what an empty queue reads as
+    pub null: *mut TCB,
+    pub bitmap: [UINT; (CNF_MAX_TSKPRI as usize).div_ceil(32)],
+    /// The READY task holding a kernel lock
+    pub klocktsk: *mut TCB,
+}
+
+/// The common head of the control blocks (`kernel/tkernel/wait.h`).
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct GCB {
+    pub wait_queue: QUEUE,
+    pub objid: ID,
+    pub exinf: *mut c_void,
+    pub objatr: ATR,
+}
+
+/// Kernel object lock (`kernel/tkernel/klock.h`).
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct OBJLOCK {
+    pub wtskq: QUEUE,
+}

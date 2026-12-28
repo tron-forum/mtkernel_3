@@ -3,6 +3,8 @@ name = "trs-types"
 description = "Types, error codes, constants and configuration shared with C"
 version.workspace = true
 edition.workspace = true
+# Lets build.rs hand the configuration's flags to the crates that depend on this
+links = "trs_config"
 
 [features]
 # The test builds' comparison of C and Rust layouts (tests/abi/abi.py). It is

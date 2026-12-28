@@ -27,6 +27,9 @@ STM32L4 board files are replaced, by `arch/armv7m/board.c` and
 
 ## Coverage of the core kernel
 
+Coverage is measured for the C files only. Code ported to Rust is run by the
+same tests but is not in the report.
+
 Every line of `kernel/tkernel` that can execute is run by these tests. The nine
 that cannot are listed, with reasons, in `coverage.py`, which fails if any
 other line is missed.

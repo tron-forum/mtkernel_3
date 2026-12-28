@@ -173,6 +173,10 @@ C_HEAD = '''/* Written by tests/abi/abi.py */
 #include <tk/tkernel.h>
 #include <tk/dbgspt.h>
 #include "kernel.h"
+#include "task.h"
+#include "ready_queue.h"
+#include "wait.h"
+#include "klock.h"
 
 static UW klock_word( int wait, int held )
 {

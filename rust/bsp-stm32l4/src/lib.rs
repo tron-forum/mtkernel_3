@@ -1,7 +1,9 @@
-//! STM32L4 board support. The C sources still provide the board and CPU code;
-//! this crate gathers the Rust crates into the library that the build links.
+//! STM32L4 board support: the system timer, and the Rust crates gathered into
+//! the library that the build links. The rest of the board and CPU code is C.
 
 #![no_std]
+
+mod systick;
 
 use trs_arch_armv7m as _;
 use trs_drivers as _;
