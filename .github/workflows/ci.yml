@@ -9,13 +9,13 @@ permissions:
   contents: read
 
 env:
-  ESP_EMU_VERSION: "1.5.0"
+  ESP_EMU_VERSION: "1.6.0"
   ESPFLASH_VERSION: "4.7.0"
 
 jobs:
   lint:
     name: Formatting and lints
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - name: Install the toolchain in rust-toolchain.toml
@@ -28,7 +28,7 @@ jobs:
 
   stm32l4:
     name: STM32L4 (Armv7-M, QEMU)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - run: rustup toolchain install
@@ -39,13 +39,13 @@ jobs:
 
   esp32c6:
     name: ESP32-C6 (RISC-V, esp-emu)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - run: rustup toolchain install
       - name: Install the RISC-V compiler
         run: sudo apt-get update && sudo apt-get install -y gcc-riscv64-unknown-elf libudev-dev pkg-config
-      - uses: actions/cache@v4
+      - uses: actions/cache@v7
         id: espflash
         with:
           path: ~/.cargo/bin/espflash
@@ -81,7 +81,7 @@ jobs:
 
   esp32c6-bringup:
     name: ESP32-C6 bring-up crate
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: esp32c6-bringup
