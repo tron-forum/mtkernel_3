@@ -39,7 +39,7 @@ extern "C" {
     fn get_basepri() -> UINT;
     #[cfg(target_arch = "riscv32")]
     fn knl_rv_getint() -> UINT;
-    static knl_taskindp: trs_types::W;
+    static mut knl_taskindp: trs_types::W;
     #[cfg(target_arch = "riscv32")]
     fn knl_rv_restore(state: UINT);
 }
@@ -78,6 +78,25 @@ pub unsafe fn critical_section<R>(f: impl FnOnce() -> R) -> R {
 /// True in a handler, or before there are tasks (`in_indp()`).
 pub unsafe fn task_independent() -> bool {
     core::ptr::addr_of!(knl_taskindp).read_volatile() > 0 || (*knl_ctxtsk.get()).is_null()
+}
+
+/// Run a handler with interrupts enabled, from a place where they are
+/// disabled (`ENABLE_INTERRUPT_UPTO`).
+#[cfg(any(use_cyclichandler, use_alarmhandler))]
+pub unsafe fn interrupts_enabled(f: impl FnOnce()) {
+    restore(0);
+    f();
+    disint();
+}
+
+/// Run a handler called from a task as task-independent code
+/// (`ENTER_TASK_INDEPENDENT`).
+#[cfg(any(use_cyclichandler, use_alarmhandler))]
+pub unsafe fn as_handler(f: impl FnOnce()) {
+    let depth = core::ptr::addr_of_mut!(knl_taskindp);
+    depth.write_volatile(depth.read_volatile() + 1);
+    f();
+    depth.write_volatile(depth.read_volatile() - 1);
 }
 
 /// True where the caller cannot wait: dispatching is disabled, interrupts are
