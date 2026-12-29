@@ -18,17 +18,7 @@ AREA = 'kernel/tkernel/'
 
 # Lines that no input can execute: (file, line) -> (source text, reason).
 # The text is checked so that an edit to the file cannot silently move them.
-NEVER_NULL = 'knl_GetResCB() returns the address of a static variable'
-ALWAYS_OK = 'the function called just above always returns E_OK'
-UNREACHABLE = {
-    ('deviceio.c', 228): ('ercd = E_CTX;', NEVER_NULL),
-    ('deviceio.c', 229): ('goto err_ret1;', NEVER_NULL),
-    ('deviceio.c', 911): ('ercd = E_CTX;', NEVER_NULL),
-    ('deviceio.c', 912): ('goto err_ret1;', NEVER_NULL),
-    ('device.c', 520): ('goto err_ret;', ALWAYS_OK),
-    ('device.c', 526): ('goto err_ret;', ALWAYS_OK),
-    ('device.c', 532): ('goto err_ret;', ALWAYS_OK),
-}
+UNREACHABLE = {}
 
 
 def output(*cmd, **kw):
@@ -75,6 +65,9 @@ def main(variants):
             bad = True
 
     total = len(lines)
+    if not total:
+        print(f'{AREA}: no C code left to cover')
+        return 1 if bad else 0
     run = sum(lines.values())
     dead = sum(1 for k in UNREACHABLE if k in lines and not lines[k])
     for name, num in sorted(k for k, hit in lines.items() if not hit and k not in UNREACHABLE):

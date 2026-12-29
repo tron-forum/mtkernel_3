@@ -9,11 +9,16 @@ pub mod cpu;
 pub mod cpuctl;
 #[cfg(use_cyclichandler)]
 pub mod cyclic;
+#[cfg(use_device)]
+pub mod device;
+#[cfg(use_device)]
+pub mod deviceio;
 #[cfg(use_eventflag)]
 pub mod eventflag;
 #[cfg(any(use_cyclichandler, use_alarmhandler))]
 mod handler;
 pub mod init;
+pub mod inittask;
 pub mod int;
 pub mod klock;
 #[cfg(use_mailbox)]
@@ -39,6 +44,7 @@ pub mod ready_queue;
 pub mod rendezvous;
 #[cfg(use_semaphore)]
 pub mod semaphore;
+pub mod sysinit;
 #[cfg(use_timemanagement)]
 pub mod system_time;
 pub mod task;

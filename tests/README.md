@@ -27,19 +27,16 @@ STM32L4 board files are replaced, by `arch/armv7m/board.c` and
 
 ## Coverage of the core kernel
 
-Coverage is measured for the C files only. Code ported to Rust is run by the
-same tests but is not in the report.
-
-Every line of `kernel/tkernel` that can execute is run by these tests. The nine
-that cannot are listed, with reasons, in `coverage.py`, which fails if any
-other line is missed.
+Coverage is measured for the C files in `kernel/tkernel` only, and the whole
+kernel is now Rust, so `coverage.py` reports that there is nothing to measure.
+The Rust kernel is run by the same tests, but its coverage is not measured.
 
 Tests that only go through system calls live in most files of `api/`. Some
 lines need more than that:
 
 - `api/white.c` and parts of `api/devio.c` call internal functions or set
   kernel variables directly, to reach guard code and internal services. These
-  check the C implementation and will not carry over unchanged to a port.
+  use the C names and layouts that the Rust kernel keeps for them.
 - The `base` run ends by calling `tk_ext_tsk()` from a handler, which is fatal
   by design. The other two runs end through the kernel's shutdown path.
 
@@ -80,9 +77,8 @@ Limits of the port so far:
 
 - Real hardware: STM32L4 clocks, pins, UART, I2C and ADC drivers
 - The M367 target, and the other processors whose sources are still here
-- Subsystems (`tk_def_ssy` is declared but not implemented), `tk_set_pow`
-  (not built for this target), object names, physical timers
-- Code outside `kernel/tkernel`, which is only partly covered
+- Subsystems (`tk_def_ssy` is declared but not implemented), physical timers
+- The C libraries, CPU layers and board code, which are only partly covered
 - Timing accuracy and performance
 - Nested or higher-priority interrupts
 
