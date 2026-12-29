@@ -133,3 +133,39 @@ pub unsafe fn setup_context(tcb: *mut TCB) {
     }
     (*tcb).tskctxb.ssp = knl_rv_setup_context((*tcb).isstack, (*tcb).task);
 }
+
+/// Give the start code to a task's first stack frame (`knl_setup_stacd`).
+#[cfg(target_arch = "arm")]
+pub unsafe fn setup_stacd(tcb: *mut TCB, stacd: trs_types::INT) {
+    // r0 and r1, after EXC_RETURN and r4-r11
+    let ssp = (*tcb).tskctxb.ssp.cast::<u32>();
+    ssp.add(9).write(stacd as u32);
+    ssp.add(10).write((*tcb).exinf as usize as u32);
+}
+
+/// Give the start code to a task's first stack frame (`knl_setup_stacd`).
+#[cfg(target_arch = "riscv32")]
+pub unsafe fn setup_stacd(tcb: *mut TCB, stacd: trs_types::INT) {
+    extern "C" {
+        fn knl_rv_setup_stacd(ssp: *mut core::ffi::c_void, stacd: i32, exinf: usize);
+    }
+    knl_rv_setup_stacd((*tcb).tskctxb.ssp, stacd, (*tcb).exinf as usize);
+}
+
+/// Drop what the processor still holds for a task that has ended
+/// (`knl_cleanup_context`).
+pub unsafe fn cleanup_context(tcb: *mut TCB) {
+    // The running task must not have its FPU registers saved for it later
+    #[cfg(all(target_arch = "arm", use_fpu))]
+    if tcb == *knl_ctxtsk.get() {
+        // Clear CONTROL.FPCA
+        core::arch::asm!(
+            "mrs {control}, control",
+            "bic {control}, {control}, #4",
+            "msr control, {control}",
+            "isb",
+            control = out(reg) _,
+        );
+    }
+    let _ = tcb;
+}

@@ -85,7 +85,6 @@ unsafe fn enter_wait() -> *mut TCB {
 
 /// Take a waiting task off the timer and wait queues, leaving it in WAIT, to
 /// move it to another wait.
-#[cfg(all(use_legacy_api, use_rendezvous))]
 pub(crate) unsafe fn cancel(tcb: *mut TCB) {
     queue::remove(&raw mut (*tcb).wtmeb.queue);
     queue::remove(&raw mut (*tcb).tskque);

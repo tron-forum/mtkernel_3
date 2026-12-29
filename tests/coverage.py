@@ -20,7 +20,6 @@ AREA = 'kernel/tkernel/'
 # The text is checked so that an edit to the file cannot silently move them.
 NEVER_NULL = 'knl_GetResCB() returns the address of a static variable'
 ALWAYS_OK = 'the function called just above always returns E_OK'
-NO_RETURN = 'follows knl_force_dispatch(), which never returns'
 UNREACHABLE = {
     ('deviceio.c', 228): ('ercd = E_CTX;', NEVER_NULL),
     ('deviceio.c', 229): ('goto err_ret1;', NEVER_NULL),
@@ -29,8 +28,6 @@ UNREACHABLE = {
     ('device.c', 520): ('goto err_ret;', ALWAYS_OK),
     ('device.c', 526): ('goto err_ret;', ALWAYS_OK),
     ('device.c', 532): ('goto err_ret;', ALWAYS_OK),
-    ('task_manage.c', 276): ('_dummy[0] = _dummy[_dummy[0]];', NO_RETURN),
-    ('task_manage.c', 278): ('}', NO_RETURN),
 }
 
 

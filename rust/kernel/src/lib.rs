@@ -35,6 +35,8 @@ pub mod semaphore;
 #[cfg(use_timemanagement)]
 pub mod system_time;
 pub mod task;
+pub mod task_manage;
+pub mod task_sync;
 pub mod timer;
 pub mod tstdlib;
 pub mod wait;
