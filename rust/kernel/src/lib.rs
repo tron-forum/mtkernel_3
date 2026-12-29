@@ -6,12 +6,15 @@
 pub mod alarm;
 pub mod check;
 pub mod cpu;
+pub mod cpuctl;
 #[cfg(use_cyclichandler)]
 pub mod cyclic;
 #[cfg(use_eventflag)]
 pub mod eventflag;
 #[cfg(any(use_cyclichandler, use_alarmhandler))]
 mod handler;
+pub mod init;
+pub mod int;
 pub mod klock;
 #[cfg(use_mailbox)]
 pub mod mailbox;
@@ -23,9 +26,13 @@ pub mod mempfix;
 pub mod mempool;
 #[cfg(use_messagebuffer)]
 pub mod messagebuf;
+pub mod misc_calls;
 #[cfg(use_mutex)]
 pub mod mutex;
 pub mod object;
+#[cfg(use_dbgspt)]
+pub mod objname;
+pub mod power;
 pub mod queue;
 pub mod ready_queue;
 #[cfg(all(use_legacy_api, use_rendezvous))]

@@ -99,14 +99,24 @@ pub unsafe fn as_handler(f: impl FnOnce()) {
     depth.write_volatile(depth.read_volatile() - 1);
 }
 
-/// True where the caller cannot wait: dispatching is disabled, interrupts are
-/// masked, or this is not a task (`in_ddsp()`).
-pub unsafe fn dispatch_disabled() -> bool {
+/// True while interrupts are masked (`isDI()`).
+unsafe fn interrupts_masked() -> bool {
     #[cfg(target_arch = "arm")]
     let masked = get_basepri() != 0;
     #[cfg(target_arch = "riscv32")]
     let masked = knl_rv_getint() != 0;
-    *knl_dispatch_disabled.get() != DDS_ENABLE || task_independent() || masked
+    masked
+}
+
+/// True where the caller cannot wait: dispatching is disabled, interrupts are
+/// masked, or this is not a task (`in_ddsp()`).
+pub unsafe fn dispatch_disabled() -> bool {
+    *knl_dispatch_disabled.get() != DDS_ENABLE || cpu_locked()
+}
+
+/// True with interrupts masked or outside a task (`in_loc()`).
+pub unsafe fn cpu_locked() -> bool {
+    interrupts_masked() || task_independent()
 }
 
 /// Build the stack frame that the first dispatch of the task restores.
