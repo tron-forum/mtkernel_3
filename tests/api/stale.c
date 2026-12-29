@@ -134,8 +134,13 @@ static void object_names_unsupported( void )
 {
 	UB	name[8] = "x";
 
+#if USE_OBJECT_NAME
+	EQ(td_ref_dsname(0, 1, name), E_PAR);	/* no such object type */
+	EQ(td_set_dsname(0, 1, name), E_PAR);
+#else
 	EQ(td_ref_dsname(0, 1, name), E_NOSPT);
 	EQ(td_set_dsname(0, 1, name), E_NOSPT);
+#endif
 }
 
 const TEST stale_tests[] = {
@@ -143,6 +148,6 @@ const TEST stale_tests[] = {
 	{ "calls on deleted pools and time handlers", pools_and_timers },
 	{ "debugger calls on missing objects", debugger_calls_on_stale_ids },
 	{ "task calls on missing and dormant tasks", task_calls_on_stale_ids },
-	{ "object name calls are unsupported", object_names_unsupported },
+	{ "object name calls on a bad type", object_names_unsupported },
 	{ NULL, NULL }
 };

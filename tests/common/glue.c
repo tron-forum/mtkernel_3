@@ -13,8 +13,9 @@ EXPORT ER   knl_restart_hw( W mode )	{ return E_NOSPT; }
 EXPORT ER   knl_init_device( void )	{ return E_OK; }
 EXPORT ER   knl_start_device( void )	{ return E_OK; }
 EXPORT ER   knl_finish_device( void )	{ return E_OK; }
-EXPORT void low_pow( void )		{ }
-EXPORT void off_pow( void )		{ }
+volatile UINT	low_pow_calls, off_pow_calls;	/* for api/power.c */
+EXPORT void low_pow( void )		{ low_pow_calls++; }
+EXPORT void off_pow( void )		{ off_pow_calls++; }
 EXPORT void tm_com_init( void )		{ }
 
 void board_fault( const char *what )
