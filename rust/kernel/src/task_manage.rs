@@ -16,6 +16,8 @@ use trs_types::{
 use crate::check;
 use crate::cpu::{self, critical_section};
 use crate::queue;
+#[cfg(any(use_func_tk_ext_tsk, use_func_tk_exd_tsk))]
+use crate::sysinit::system_message;
 use crate::task::{
     knl_change_task_priority, knl_ctxtsk, knl_free_tcb, knl_make_dormant, knl_make_non_ready,
     knl_make_ready, knl_rotate_ready_queue, knl_rotate_ready_queue_run, knl_tcb_table,
@@ -26,6 +28,7 @@ mod sizes {
     /// The smallest stack a task may have (`include/sys/.../sysdef.h`).
     pub const MIN_SYS_STACK_SIZE: i32 = 128;
     /// Added to the stack size a task asks for.
+    #[cfg(use_imalloc)]
     pub const DEFAULT_SYS_STKSZ: i32 = 128;
     /// What the first stack frame of a task takes: 17 words.
     pub const DORMANT_STACK_SIZE: usize = 17 * 4;
@@ -35,6 +38,7 @@ mod sizes {
     /// The smallest stack a task may have (`include/sys/.../sysdef.h`).
     pub const MIN_SYS_STACK_SIZE: i32 = 512;
     /// Added to the stack size a task asks for.
+    #[cfg(use_imalloc)]
     pub const DEFAULT_SYS_STKSZ: i32 = 512;
     /// What the first stack frame of a task takes: 32 words.
     pub const DORMANT_STACK_SIZE: usize = 32 * 4;
@@ -210,18 +214,6 @@ unsafe fn terminate(tcb: *mut TCB) {
     #[cfg(use_mutex)]
     crate::mutex::knl_signal_all_mutex(tcb);
     cpu::cleanup_context(tcb);
-}
-
-/// `SYSTEM_MESSAGE`: report a misuse that cannot be returned to the caller.
-#[cfg(any(use_func_tk_ext_tsk, use_func_tk_exd_tsk))]
-unsafe fn system_message(_message: &core::ffi::CStr) {
-    #[cfg(all(use_system_message, use_tmonitor))]
-    {
-        extern "C" {
-            fn tm_putstring(buff: *const u8) -> INT;
-        }
-        tm_putstring(_message.as_ptr().cast());
-    }
 }
 
 #[cfg(any(use_func_tk_ext_tsk, use_func_tk_exd_tsk))]

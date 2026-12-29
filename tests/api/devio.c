@@ -107,6 +107,20 @@ static ID open_dv( UINT mode )
 	return dd;
 }
 
+/* A name that no device can have, however long, is simply not found */
+static void names_too_long( void )
+{
+	const UB	*name = (const UB*)"abcdefghijklmnopqrstuvwxyz";
+	const UB	*unit = (const UB*)"dv99999999999999999999";
+
+	begin(0);
+	EQ(tk_ref_dev(name, NULL), E_NOEXS);
+	EQ(tk_opn_dev(name, TD_READ), E_NOEXS);
+	EQ(tk_ref_dev(unit, NULL), E_NOEXS);
+	EQ(tk_opn_dev(unit, TD_READ), E_NOEXS);
+	end();
+}
+
 static void registration_errors( void )
 {
 	T_DDEV	d = proto;
@@ -368,6 +382,7 @@ static void manager_lifecycle( void )
 }
 
 const TEST devio_tests[] = {
+	{ "device names that are too long", names_too_long },
 	{ "device registration errors and limits", registration_errors },
 	{ "device open modes and limits", open_modes_and_limits },
 	{ "device request errors", request_errors },
