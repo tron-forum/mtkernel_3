@@ -90,6 +90,7 @@
 #define USE_NOINIT		(0)	/* Use zero-clear bss section */
 #define USE_IMALLOC		(1)	/* Use dynamic memory allocation */
 #define USE_SHUTDOWN		(1)	/* Use System shutdown */
+#define USE_LOWPOWER		(0)	/* Use power management (tk_set_pow) */
 #define USE_STATIC_IVT		(0)	/* Use static interrupt vector table */
 
 

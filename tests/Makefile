@@ -2,7 +2,8 @@
 #     make -C tests test
 # Needs arm-none-eabi-gcc and qemu-system-arm.
 
-# Variants: VARIANT=base (default), fpu (hardware float), rdv (rendezvous on)
+# Variants: VARIANT=base (default), fpu (hardware float), rdv (the options that
+# are off by default: rendezvous, object names and power management)
 VARIANT ?= base
 
 ROOT    := ..
@@ -32,7 +33,7 @@ ifeq ($(VARIANT),base)
 CFLAGS  += -DFINISH_FATAL=1
 endif
 
-# The rendezvous variant builds with a modified copy of config/config.h
+# The rdv variant builds with a modified copy of config/config.h
 ifeq ($(VARIANT),rdv)
 CFLAGS  := -I$(BUILD)/config $(CFLAGS)
 ASFLAGS := -I$(BUILD)/config $(ASFLAGS)
@@ -61,6 +62,8 @@ $(OBJS): | $(CONFIG)
 $(BUILD)/config/config.h: $(ROOT)/config/config.h
 	@mkdir -p $(@D)
 	sed -e 's/^\(#define[[:space:]]*USE_LEGACY_API[[:space:]]*\)(0)/\1(1)/' \
+	    -e 's/^\(#define[[:space:]]*USE_OBJECT_NAME[[:space:]]*\)(0)/\1(1)/' \
+	    -e 's/^\(#define[[:space:]]*USE_LOWPOWER[[:space:]]*\)(0)/\1(1)/' \
 	    -e 's/^\(#define[[:space:]]*CNF_MAX_PORID[[:space:]]*\)(0)/\1(4)/' $< > $@
 
 # Tables that compare C with rust/types; rewritten only when they change

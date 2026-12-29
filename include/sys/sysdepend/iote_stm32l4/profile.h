@@ -32,7 +32,7 @@
 /*
  * Power management
  */
-#define TK_SUPPORT_LOWPOWER	FALSE		/* Support of power management */
+#define TK_SUPPORT_LOWPOWER	USE_LOWPOWER	/* Support of power management */
 
 
 

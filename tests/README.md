@@ -11,7 +11,7 @@ as modules are ported to Rust.
 |---|---|---|
 | `base` | soft float, `config/config.h` as is | |
 | `fpu` | hardware float | FPU context switching tests |
-| `rdv` | rendezvous turned on in a generated copy of `config.h` | rendezvous tests |
+| `rdv` | the options that are off by default, turned on in a generated copy of `config.h`: rendezvous, object names and power management | rendezvous, object name and power tests |
 
 Needs `arm-none-eabi-gcc` and `qemu-system-arm`
 (Debian/Ubuntu: `apt install gcc-arm-none-eabi qemu-system-arm`), and Rust with

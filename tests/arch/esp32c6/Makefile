@@ -5,7 +5,7 @@
 # target, espflash (cargo install espflash) and Espressif's esp-emu
 # (https://github.com/espressif/esp-emulator).
 
-# Variants: VARIANT=base (default), rdv (rendezvous on)
+# Variants: VARIANT=base (default), rdv (the options that are off by default)
 VARIANT ?= base
 
 ROOT     := ../../..
@@ -63,6 +63,8 @@ $(OBJS): | $(CONFIG)
 $(OUT)/config/config.h: $(ROOT)/config/config.h
 	@mkdir -p $(@D)
 	sed -e 's/^\(#define[[:space:]]*USE_LEGACY_API[[:space:]]*\)(0)/\1(1)/' \
+	    -e 's/^\(#define[[:space:]]*USE_OBJECT_NAME[[:space:]]*\)(0)/\1(1)/' \
+	    -e 's/^\(#define[[:space:]]*USE_LOWPOWER[[:space:]]*\)(0)/\1(1)/' \
 	    -e 's/^\(#define[[:space:]]*CNF_MAX_PORID[[:space:]]*\)(0)/\1(4)/' $< > $@
 
 # Tables that compare C with rust/types; rewritten only when they change

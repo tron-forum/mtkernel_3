@@ -9,4 +9,6 @@
 
 #include "../cpu/esp32c6/sysdef.h"
 
+#define LOWPOW_LIMIT	0x7fff		/* Maximum number for disabling */
+
 #endif /* __SYS_SYSDEF_DEPEND_H__ */

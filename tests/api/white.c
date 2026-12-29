@@ -61,6 +61,47 @@ static void object_lock_contention( void )
 	reap(t);
 }
 
+/* A task waiting for a lock still counts as READY. Calls that move it in the
+   ready queue take it out of the lock's queue, and it must try again. */
+static void lock_wait_disturbed( void )
+{
+	ID	t;
+
+	knl_InitOBJLOCK(&lock);
+
+	/* suspended: it gets the lock only once resumed */
+	trace_reset();
+	knl_LockOBJ(&lock);
+	t = spawn(contender, HIGH_PRI, 0);
+	EQ(tk_sus_tsk(t), E_OK);
+	knl_UnlockOBJ(&lock);
+	TRACE_IS("");
+	EQ(tk_rsm_tsk(t), E_OK);
+	TRACE_IS("c");
+	reap(t);
+
+	/* priority changed: it asks for the lock again */
+	trace_reset();
+	knl_LockOBJ(&lock);
+	t = spawn(contender, HIGH_PRI, 0);
+	EQ(tk_chg_pri(t, HIGH_PRI - 1), E_OK);
+	TRACE_IS("");			/* the holder still runs first */
+	knl_UnlockOBJ(&lock);
+	TRACE_IS("c");
+	reap(t);
+
+	/* terminated: the lock is left free */
+	trace_reset();
+	knl_LockOBJ(&lock);
+	t = spawn(contender, HIGH_PRI, 0);
+	EQ(tk_ter_tsk(t), E_OK);
+	knl_UnlockOBJ(&lock);
+	TRACE_IS("");
+	EQ(tk_del_tsk(t), E_OK);
+	knl_LockOBJ(&lock);
+	knl_UnlockOBJ(&lock);
+}
+
 static void locked_fixed_pool( void )
 {
 	T_CMPF	c = { .mpfatr = TA_RNG0, .mpfcnt = 2, .blfsz = 16 };
@@ -171,6 +212,7 @@ static void user_time( void )
 const TEST white_tests[] = {
 	{ "internal memory allocator", internal_allocator },
 	{ "object lock contention", object_lock_contention },
+	{ "lock waiter suspended, moved and terminated", lock_wait_disturbed },
 	{ "fixed pool referenced while locked", locked_fixed_pool },
 	{ "overflow counters and invalid task states", guarded_states },
 	{ "wait entered by a suspended task", wait_while_suspended },
