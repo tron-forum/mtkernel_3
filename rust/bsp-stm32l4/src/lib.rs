@@ -1,9 +1,11 @@
-//! STM32L4 board support: the chip's facts for the CPU layer, the system timer,
-//! and the Rust crates gathered into the library that the build links. The rest
-//! of the board code is C.
+//! STM32L4 board support: the chip's facts for the CPU layer, the board and the
+//! system timer, and the Rust crates gathered into the library that the build
+//! links.
 
 #![no_std]
 
+#[cfg(all(target_arch = "arm", feature = "board"))]
+mod board;
 mod systick;
 
 use trs_drivers as _;

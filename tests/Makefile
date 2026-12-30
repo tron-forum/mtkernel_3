@@ -80,7 +80,7 @@ endif
 
 # Cargo tracks its own dependencies, so always ask it
 $(RUSTLIB): $(BUILD)/abi/abi_table.rs FORCE
-	$(CARGO) build --release -p trs-bsp-stm32l4 --features abi-check --target $(RUSTTARGET)
+	$(CARGO) build --release -p trs-bsp-stm32l4 --no-default-features --features abi-check --target $(RUSTTARGET)
 
 FORCE:
 
