@@ -58,6 +58,10 @@ version = "0.1.0"
 [[package]]
 name = "trs-syslib"
 version = "0.1.0"
+dependencies = [
+ "trs-kernel",
+ "trs-types",
+]
 
 [[package]]
 name = "trs-types"

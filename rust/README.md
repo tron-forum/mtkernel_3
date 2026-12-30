@@ -12,7 +12,7 @@ repository root.
 | `bsp-stm32l4` | STM32L4 board | Vector table, clocks, pins, board hooks, system timer |
 | `bsp-esp32c6` | ESP32-C6 board | Interrupt controller and timer |
 | `drivers` | Device drivers | Empty |
-| `syslib` | System library (`lib/libtk/`) | Empty |
+| `syslib` | System library (`lib/libtk/`) | Locks and memory allocation |
 | `monitor` | Debug monitor (`lib/libtm/`) | Empty |
 
 ## Types and configuration

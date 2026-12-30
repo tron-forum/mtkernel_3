@@ -86,7 +86,8 @@ EXPORT INT usermain( void )
 		stale_tests, waitq_tests, create_tests,
 		tasks2_tests, white_tests,
 		rdv2_tests, devio_tests,
-		name_tests, power_tests };
+		name_tests, power_tests,
+		syslib_tests };
 	const TEST	*t;
 	int		i, total = 0, failed = 0;
 

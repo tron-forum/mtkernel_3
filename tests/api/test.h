@@ -47,6 +47,6 @@ extern const TEST device_tests[], fpu_tests[], rendezvous_tests[], debug_tests[]
 extern const TEST stale_tests[], waitq_tests[], create_tests[];
 extern const TEST tasks2_tests[], white_tests[];
 extern const TEST devio_tests[], rdv2_tests[], lib_tests[], abi_tests[];
-extern const TEST name_tests[], power_tests[];
+extern const TEST name_tests[], power_tests[], syslib_tests[];
 
 #endif

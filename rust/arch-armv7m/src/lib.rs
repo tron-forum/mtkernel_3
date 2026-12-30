@@ -1,5 +1,6 @@
 //! CPU layer of the kernel for Armv7-M: reset, dispatching, interrupts,
-//! exceptions and task registers.
+//! exceptions and task registers, and the system library's interrupt masking
+//! and busy waits.
 //!
 //! What differs between chips is in the [`Chip`] trait. A board crate
 //! implements it and calls [`port!`] once, which adds the vector table and
@@ -12,7 +13,9 @@ pub mod context;
 pub mod dispatch;
 pub mod exception;
 pub mod interrupt;
+pub mod intmask;
 pub mod reset;
+pub mod wait;
 
 #[cfg(use_static_ivt)]
 compile_error!("USE_STATIC_IVT is not supported: handlers are defined in the RAM table");
@@ -58,6 +61,21 @@ macro_rules! port {
         /// The high-level language handlers behind `knl_hll_inthdr`.
         #[link_section = ".noinit"]
         static mut HLL_HANDLERS: [usize; $irqs] = [0; $irqs];
+
+        #[no_mangle]
+        unsafe extern "C" fn disint() -> u32 {
+            $crate::intmask::disable::<$chip>()
+        }
+
+        #[no_mangle]
+        unsafe extern "C" fn SetCpuIntLevel(level: i32) {
+            $crate::intmask::set_level::<$chip>(level)
+        }
+
+        #[no_mangle]
+        unsafe extern "C" fn GetCpuIntLevel() -> i32 {
+            $crate::intmask::level::<$chip>()
+        }
 
         #[no_mangle]
         unsafe extern "C" fn Reset_Handler() {

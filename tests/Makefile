@@ -42,8 +42,7 @@ endif
 
 # The C that is left. The kernel and its CPU layer are in the Rust library.
 DIRS := kernel/tkernel kernel/usermain \
-        lib/libtm lib/libtk \
-        lib/libtk/sysdepend/cpu/core/armv7m lib/libtk/sysdepend/cpu/stm32l4
+        lib/libtm
 
 SRCS := $(foreach d,$(DIRS),$(wildcard $(ROOT)/$(d)/*.c $(ROOT)/$(d)/*.S))
 OBJS := $(patsubst $(ROOT)/%,$(BUILD)/%.o,$(SRCS)) \

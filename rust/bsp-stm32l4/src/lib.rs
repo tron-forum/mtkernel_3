@@ -6,6 +6,10 @@
 
 #[cfg(all(target_arch = "arm", feature = "board"))]
 mod board;
+#[cfg(target_arch = "arm")]
+mod intctl;
+#[cfg(all(target_arch = "arm", use_ptmr))]
+mod ptimer;
 mod systick;
 
 use trs_drivers as _;
