@@ -73,9 +73,11 @@ pub unsafe extern "C" fn DisableInt(intno: u32) {
 pub unsafe extern "C" fn ClearInt(intno: u32) {
     match line(intno) {
         Line::Nvic(n) => intmask::clear_pending(n),
-        // As the C had it: the pending register clears the bits written as 1,
-        // so writing back what was read clears every pending line
-        Line::Exti(n) => set(EXTI_PR, n),
+        Line::Exti(n) => {
+            // The register clears the bits written as 1: write this line's only
+            let (register, mask) = exti(EXTI_PR, n);
+            register.write_volatile(mask);
+        }
         Line::None => {}
     }
 }

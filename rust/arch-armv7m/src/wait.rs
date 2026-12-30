@@ -15,9 +15,9 @@ const STEP: u32 = 10_000;
 
 unsafe fn wait_us(usec: u32) {
     let max = SYST_RVR.read_volatile();
-    // As the C had it: this product overflows above about 5 ms, so such a
-    // wait ends early
-    let mut remaining = max.wrapping_mul(usec) / (CNF_TIMER_PERIOD as u32 * 1000) + 1;
+    // The product needs 64 bits for waits above about 5 ms
+    let period = u64::from(CNF_TIMER_PERIOD as u32 * 1000);
+    let mut remaining = (u64::from(max) * u64::from(usec) / period) as u32 + 1;
     let count = || SYST_CVR.read_volatile() & 0x00FF_FFFF;
 
     let mut current = count();

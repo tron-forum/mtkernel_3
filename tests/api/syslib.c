@@ -229,6 +229,21 @@ static void busy_waits( void )
 	for ( i = 0; i < 20; i++ ) WaitNsec(5000000);
 	tk_get_otm(&b);
 	CHECK(b.lo - a.lo >= 90 && b.lo - a.lo <= 130);
+	/* Waits of more than a few milliseconds at a time */
+	tk_get_otm(&a);
+	for ( i = 0; i < 4; i++ ) WaitUsec(25000);
+	tk_get_otm(&b);
+	CHECK(b.lo - a.lo >= 90 && b.lo - a.lo <= 130);
+
+	tk_get_otm(&a);
+	for ( i = 0; i < 16; i++ ) WaitUsec(6000);
+	tk_get_otm(&b);
+	CHECK(b.lo - a.lo >= 80 && b.lo - a.lo <= 120);
+
+	tk_get_otm(&a);
+	for ( i = 0; i < 4; i++ ) WaitNsec(25000000);
+	tk_get_otm(&b);
+	CHECK(b.lo - a.lo >= 90 && b.lo - a.lo <= 130);
 	WaitUsec(0);
 	WaitNsec(0);
 }
