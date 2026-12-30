@@ -15,9 +15,21 @@ const STEP: u32 = 10_000;
 
 unsafe fn wait_us(usec: u32) {
     let max = SYST_RVR.read_volatile();
-    // The product needs 64 bits for waits above about 5 ms
-    let period = u64::from(CNF_TIMER_PERIOD as u32 * 1000);
-    let mut remaining = (u64::from(max) * u64::from(usec) / period) as u32 + 1;
+    // The reload value covers one timer period, so the ticks to wait are
+    // `max * usec / period`. That product overflows 32 bits for waits above
+    // about 5 ms (800,000 * 10,000 at 80 MHz).
+    //
+    // Widening to 64 bits fixes it, but the Cortex-M has no 64-bit divide
+    // instruction, so it costs a library call on every wait:
+    //
+    // let period = u64::from(CNF_TIMER_PERIOD as u32 * 1000);
+    // let mut remaining = (u64::from(max) * u64::from(usec) / period) as u32 + 1;
+    //
+    // Instead, split `max` into whole periods and a remainder and scale each.
+    // This gives the same result in 32 bits: `usec` is at most STEP and the
+    // remainder is less than `period`, so neither product can overflow.
+    let period = CNF_TIMER_PERIOD as u32 * 1000;
+    let mut remaining = max / period * usec + max % period * usec / period + 1;
     let count = || SYST_CVR.read_volatile() & 0x00FF_FFFF;
 
     let mut current = count();
