@@ -24,7 +24,7 @@ endif
 COMMON  := $(ARCH) -ffreestanding -g3 -O0 -MMD -MP -D_IOTE_STM32L4_ \
            -I$(ROOT)/include -I$(ROOT)/config -I$(ROOT)/kernel/knlinc -I$(ROOT)/kernel/tkernel -Iapi -Icommon -Iarch/armv7m
 CFLAGS  := $(COMMON) -std=gnu11
-# dispatch.S saves FPU registers, so the assembler must accept FPU instructions
+# Some assembly saves FPU registers, so the assembler must accept FPU instructions
 ASFLAGS := $(filter-out -mfloat-abi=% -mfpu=%,$(COMMON)) -mfpu=fpv4-sp-d16 \
            -mfloat-abi=$(if $(filter fpu,$(VARIANT)),hard,softfp) -x assembler-with-cpp
 
@@ -40,11 +40,10 @@ ASFLAGS := -I$(BUILD)/config $(ASFLAGS)
 CONFIG  := $(BUILD)/config/config.h
 endif
 
-# Portable code, the Armv7-M core and the STM32L4 CPU layer
+# The C that is left. The kernel and its CPU layer are in the Rust library.
 DIRS := kernel/tkernel kernel/usermain \
         lib/libtm lib/libtk \
-        lib/libtk/sysdepend/cpu/core/armv7m lib/libtk/sysdepend/cpu/stm32l4 \
-        kernel/sysdepend/cpu/core/armv7m kernel/sysdepend/cpu/stm32l4
+        lib/libtk/sysdepend/cpu/core/armv7m lib/libtk/sysdepend/cpu/stm32l4
 
 SRCS := $(foreach d,$(DIRS),$(wildcard $(ROOT)/$(d)/*.c $(ROOT)/$(d)/*.S))
 OBJS := $(patsubst $(ROOT)/%,$(BUILD)/%.o,$(SRCS)) \
@@ -81,7 +80,7 @@ endif
 
 # Cargo tracks its own dependencies, so always ask it
 $(RUSTLIB): $(BUILD)/abi/abi_table.rs FORCE
-	$(CARGO) build --release -p trs-bsp-stm32l4 --features abi-check --target $(RUSTTARGET)
+	$(CARGO) build --release -p trs-bsp-stm32l4 --no-default-features --features abi-check --target $(RUSTTARGET)
 
 FORCE:
 

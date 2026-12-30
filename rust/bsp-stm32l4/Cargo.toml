@@ -8,6 +8,10 @@ edition.workspace = true
 crate-type = ["staticlib"]
 
 [features]
+# The board's own start-up, shutdown and power functions. The QEMU tests turn
+# this off and supply theirs.
+default = ["board"]
+board = []
 # What the test builds add: the C and Rust layout tables (tests/abi/abi.py) and
 # entry points for testing Rust code that C does not otherwise call
 abi-check = ["trs-types/abi-check", "trs-kernel/test-exports"]

@@ -22,8 +22,9 @@ Output is TAP-like. The exit status is non-zero if a test fails or the CPU fault
 
 The kernel is built as the STM32L4 target and run on QEMU's `mps2-an386`
 (Cortex-M4). The portable kernel and the Armv7-M code are unchanged. Only the
-STM32L4 board files are replaced, by `arch/armv7m/board.c` and
-`arch/armv7m/mps2.ld`.
+STM32L4 board code is replaced, by `arch/armv7m/board.c` and
+`arch/armv7m/mps2.ld`: the tests build `rust/bsp-stm32l4` without its `board`
+feature, so nothing here runs that code.
 
 ## Coverage of the core kernel
 
